@@ -10,22 +10,8 @@
   if (window.__movily_shaka) return;
   window.__movily_shaka = true;
 
-  var KEY = 'movily_shaka';
   var SRC = 'vender/shaka/shaka-player.compiled.js';
   var RealHls = null;
-  var STR = {
-    uk: { n: 'Shaka Player', d: 'Рушій відтворення HLS/DASH від Google замість hls.js. Якщо потік не відкривається, плеєр сам переходить на hls.js.' },
-    ru: { n: 'Shaka Player', d: 'Движок воспроизведения HLS/DASH от Google вместо hls.js. Если поток не открывается, плеер сам переходит на hls.js.' },
-    en: { n: 'Shaka Player', d: 'Google HLS/DASH engine instead of hls.js. If a stream fails, the player falls back to hls.js.' }
-  };
-  function tr(k) {
-    var l = 'uk';
-    try { l = String(Lampa.Storage.get('language', 'uk') || 'uk'); } catch (e) {}
-    return (STR[l] || STR.en)[k];
-  }
-  function on() {
-    try { var v = Lampa.Storage.get(KEY, true); return !(v === false || v === 'false'); } catch (e) { return true; }
-  }
   function log() { try { console.log.apply(console, ['Player', 'shaka'].concat([].slice.call(arguments))); } catch (e) {} }
 
   /* Ключі подій збігаються зі значеннями hls.js, тому Lampa (і її відкат на справжній hls.js) працюють без перекладу */
@@ -63,9 +49,11 @@
     function ensure() {
       if (player || destroyed || !video) return;
       player = new shaka.Player();
+      var requestedTimeout = Number(cfg && cfg.manifestLoadTimeout) || 10000;
+      var manifestTimeout = Math.min(Math.max(requestedTimeout, 4000), 12000);
       player.configure({
-        manifest: { retryParameters: { timeout: (cfg && cfg.manifestLoadTimeout) || 10000, maxAttempts: 3 } },
-        streaming: { bufferingGoal: 60, rebufferingGoal: 2, stallEnabled: true, retryParameters: { maxAttempts: 4 } },
+        manifest: { retryParameters: { timeout: manifestTimeout, maxAttempts: 2 } },
+        streaming: { bufferingGoal: 30, rebufferingGoal: 1.5, stallEnabled: true, retryParameters: { maxAttempts: 3 } },
         abr: { enabled: true }
       });
       player.addEventListener('error', function (e) {
@@ -173,10 +161,15 @@
   ShakaHls.ErrorDetails = ErrorDetails;
   ShakaHls.isSupported = function () { return !!(window.shaka && shaka.Player && shaka.Player.isBrowserSupported()); };
 
-  /* Обгортка: Shaka, а на помилці початку відтворення тихо перемикаємось на hls.js */
+  /* Shaka є основним рушієм; hls.js лишається автоматичним fallback для сумісності. */
   function Wrapper(cfg) {
-    var self = this, impl = null, usingShaka = ShakaHls.isSupported() && on() && !!RealHls, src = null, el = null, started = false;
+    var self = this, impl = null, usingShaka = ShakaHls.isSupported() && !!RealHls, src = null, el = null, started = false;
     var listeners = [];
+    var parserTimer = null, startupTimer = null;
+    function clearTimer(name) {
+      if (name === 'parser' && parserTimer) { clearTimeout(parserTimer); parserTimer = null; }
+      if (name === 'startup' && startupTimer) { clearTimeout(startupTimer); startupTimer = null; }
+    }
     function build(shaka) {
       impl = shaka ? new ShakaHls(cfg) : new RealHls(cfg);
       listeners.forEach(function (l) { impl.on(shaka ? l.s : l.r, l.fn); });
@@ -187,26 +180,64 @@
         Object.defineProperty(self, k, { configurable: true, get: function () { return impl[k]; } });
       });
     }
+    function fallback(reason) {
+      if (!usingShaka || !RealHls) return false;
+      clearTimer('parser');
+      clearTimer('startup');
+      log('перехід на hls.js:', reason);
+      var old = impl;
+      usingShaka = false;
+      try { old.destroy(); } catch (e) {}
+      build(false);
+      if (src) impl.loadSource(src);
+      if (el) impl.attachMedia(el);
+      return true;
+    }
+    function markPlaying() {
+      started = true;
+      clearTimer('startup');
+    }
+    function watchStartup() {
+      if (!usingShaka || started || !src || !el) return;
+      clearTimer('startup');
+      startupTimer = setTimeout(function () {
+        if (!started) fallback('тайм-аут запуску відео');
+      }, 20000);
+    }
     self.on = function (ev, fn) {
       var sKey = ev, rKey = ev;
       var rec = { s: sKey, r: rKey, fn: function (e, d) {
         if (ev === Events.ERROR && usingShaka && !started && d && d.fatal && RealHls && src && el) {
-          log('Shaka не відкрив потік, перехід на hls.js:', d.reason);
-          var old = impl; usingShaka = false;
-          try { old.destroy(); } catch (x) {}
-          build(false);
-          impl.loadSource(src); impl.attachMedia(el);
+          fallback(d.reason || 'помилка Shaka');
           return;
         }
-        if (ev === Events.MANIFEST_LOADED) started = true;
         fn(e, d);
       } };
       listeners.push(rec);
       if (impl) impl.on(usingShaka ? rec.s : rec.r, rec.fn);
     };
-    self.loadSource = function (s) { src = s; impl.loadSource(s); };
-    self.attachMedia = function (e) { el = e; impl.attachMedia(e); };
-    self.destroy = function () { try { impl.destroy(); } catch (e) {} };
+    self.loadSource = function (s) {
+      src = s;
+      impl.loadSource(s);
+      /* Lampa також створює Hls лише для читання маніфесту, без attachMedia. */
+      if (usingShaka && !el) parserTimer = setTimeout(function () {
+        if (usingShaka && !el) fallback('режим розбору маніфесту Lampa');
+      }, 0);
+      watchStartup();
+    };
+    self.attachMedia = function (e) {
+      clearTimer('parser');
+      el = e;
+      if (el && el.addEventListener) el.addEventListener('playing', markPlaying);
+      impl.attachMedia(e);
+      watchStartup();
+    };
+    self.destroy = function () {
+      clearTimer('parser');
+      clearTimer('startup');
+      if (el && el.removeEventListener) el.removeEventListener('playing', markPlaying);
+      try { impl.destroy(); } catch (e) {}
+    };
     ['currentLevel', 'audioTrack', 'subtitleTrack'].forEach(function (k) {
       Object.defineProperty(self, k, { get: function () { return impl[k]; }, set: function (v) { impl[k] = v; } });
     });
@@ -230,17 +261,8 @@
     /* iOS Safari грає HLS нативно, тоді hls.js (а з ним і Shaka) не використовується.
        Налаштування Lampa «hlsjs» змушує плеєр іти через програмний рушій. */
     try {
-      if (on() && Lampa.Storage.get('player_hls_method', '') !== 'hlsjs') {
+      if (ShakaHls.isSupported() && Lampa.Storage.get('player_hls_method', '') !== 'hlsjs') {
         Lampa.Storage.set('player_hls_method', 'hlsjs');
-        try { localStorage.setItem('movily_shaka_forced_hls', '1'); } catch (e) {}
-      }
-    } catch (e) {}
-  }
-  function restoreHlsMethod() {
-    try {
-      if (localStorage.getItem('movily_shaka_forced_hls') === '1') {
-        Lampa.Storage.set('player_hls_method', 'native');
-        localStorage.removeItem('movily_shaka_forced_hls');
       }
     } catch (e) {}
   }
@@ -253,24 +275,13 @@
     Wrapper.Events = Object.assign({}, cur.Events);
     Wrapper.ErrorDetails = cur.ErrorDetails || ErrorDetails;
     window.Hls = Wrapper;
-    forceProgramHls();
+    if (ShakaHls.isSupported()) forceProgramHls();
     log('активовано, версія', window.shaka && shaka.Player.version);
     return true;
   }
 
-  function settings() {
-    var api = window.Lampa && Lampa.SettingsApi;
-    if (!api || window.__movily_shaka_set) return;
-    window.__movily_shaka_set = true;
-    api.addParam({ component: 'player', param: { name: KEY, type: 'trigger', 'default': true },
-      field: { name: tr('n'), description: tr('d') },
-      onChange: function () { if (on()) { install(); forceProgramHls(); } else restoreHlsMethod(); } });
-  }
-
   function start() {
-    settings();
     load(function () {
-      if (!on()) return;
       if (install()) return;
       var n = 0, t = setInterval(function () { if (install() || ++n > 100) clearInterval(t); }, 200);
     });
