@@ -15097,6 +15097,10 @@
 })();
 
 
+    try {
+      if (window.__movilyRevealInterface) window.__movilyRevealInterface();
+      else document.documentElement.classList.add('movily-interface-ready');
+    } catch (e) {}
   }
   function ready() { return window.Lampa && Lampa.Listener && Lampa.Storage && Lampa.Settings && Lampa.Template; }
   function start() {
