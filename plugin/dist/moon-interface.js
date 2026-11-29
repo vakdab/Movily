@@ -15097,6 +15097,12 @@
     '.player.mv-size-21-9{background:#000!important;}',
     '.player.mv-size-21-9 .player-video__video{left:8mm!important;top:0!important;width:calc(100% - 16mm)!important;height:100%!important;max-width:none!important;object-fit:fill!important;transform:none!important;}',
     '.player-panel__line-two .mv-quality-button{box-sizing:border-box!important;display:flex!important;align-items:center;justify-content:center;width:3.35em!important;min-width:3.35em!important;height:2.75em!important;padding:.35em .2em!important;margin:0!important;border-radius:50%!important;font-size:.72em;font-weight:800;letter-spacing:.02em;line-height:1;}',
+    '.mv-quality-capsule{display:flex;align-items:center;gap:.12em;padding:.12em;border-radius:3em;background:rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 20px rgba(0,0,0,.25);}',
+    '.player-panel__line-two .mv-quality-capsule .mv-quality-button,.player-panel__line-two .mv-quality-capsule .mv-mute-button{flex:0 0 auto;}',
+    '.mv-mute-button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:2.75em;height:2.75em;padding:.7em;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer;}',
+    '.mv-mute-button svg{width:1.2em!important;height:1.2em!important;}',
+    '.mv-mute-button .mv-mute-line{display:none;}',
+    '.mv-mute-button.is-muted .mv-mute-line{display:block;}',
     '@media (max-width:480px){.mv-size-menu{width:min(16em,calc(100vw - 2em));font-size:.94em;}}',
 
     /* У портреті не повертаємо весь плеєр: стискаємо центральні кнопки під екран. */
@@ -15368,6 +15374,8 @@
     var tracksButton = panel.querySelector('.player-panel__tracks');
     var qualityButton = panel.querySelector('.player-panel__quality');
     if (tracksButton && qualityButton && !panel.querySelector('.mv-quality-button')) {
+      var qualityCapsule = document.createElement('div');
+      qualityCapsule.className = 'mv-quality-capsule';
       var customQuality = document.createElement('div');
       customQuality.className = 'mv-quality-button button selector';
       customQuality.setAttribute('role', 'button');
@@ -15378,10 +15386,33 @@
         try { $(qualityButton).trigger('hover:enter'); }
         catch (e) { qualityButton.click(); }
       });
-      tracksButton.parentNode.insertBefore(customQuality, tracksButton);
+      var muteButton = document.createElement('div');
+      muteButton.className = 'mv-mute-button selector';
+      muteButton.setAttribute('role', 'button');
+      muteButton.setAttribute('aria-label', 'Увімкнути звук');
+      muteButton.setAttribute('title', 'Увімкнути звук');
+      muteButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l4 3V7l-4 3H4z"/><path d="M15 9.5c1.8 1.4 1.8 3.6 0 5"/><path class="mv-mute-line" d="M16 8l5 8"/></svg>';
+      function syncMute() {
+        var currentVideo = video();
+        var muted = !!(currentVideo && currentVideo.muted);
+        muteButton.classList.toggle('is-muted', muted);
+        muteButton.setAttribute('aria-label', muted ? 'Увімкнути звук' : 'Вимкнути звук');
+        muteButton.setAttribute('title', muted ? 'Увімкнути звук' : 'Вимкнути звук');
+      }
+      bindTap(muteButton, function () {
+        var currentVideo = video();
+        if (!currentVideo) return;
+        currentVideo.muted = !currentVideo.muted;
+        syncMute();
+      });
+      qualityCapsule.appendChild(customQuality);
+      qualityCapsule.appendChild(muteButton);
+      tracksButton.parentNode.insertBefore(qualityCapsule, tracksButton);
+      syncMute();
       try {
         L().PlayerPanel.listener.follow('quality', function () {
           customQuality.textContent = qualityButton.textContent || 'HD';
+          setTimeout(syncMute, 0);
         });
       } catch (e) {}
     }
