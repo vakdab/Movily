@@ -44,8 +44,23 @@
     var m = /(?:\bs|season|сезон\s*)(\d{1,2})/i.exec(text);
     return m ? parseInt(m[1], 10) : null;
   }
+  function sourceSeason() {
+    try {
+      var nodes = document.querySelectorAll('.uakino-online__filter--active, .uakino-online__tabs .active, .uakino-online__tabs .focus');
+      for (var i = 0; i < nodes.length; i++) {
+        var m = /(?:сезон|season)\s*(\d{1,2})/i.exec(nodes[i].textContent || '');
+        if (m) return parseInt(m[1], 10);
+      }
+    } catch (e) {}
+    return null;
+  }
   function seasonOf(list, playdata) {
     var s;
+    // UAFresh/L-vid мають реальний активний сезон у своєму source-екрані, але
+    // при запуску вони передають у Lampa.Player.play() лише {url,title}.
+    // Він має перевагу над playdata, який може залишитися від попереднього сезону.
+    s = sourceSeason();
+    if (s !== null) return s;
     // Під час запуску Lampa вже знає сезон поточної серії. Він має пріоритет над
     // першим елементом плейлиста: джерела часто створюють список без season або
     // помилково ставлять усім елементам season=1.
