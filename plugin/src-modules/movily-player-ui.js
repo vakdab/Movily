@@ -104,7 +104,7 @@
     '.mv-size-menu__item--cinema .mv-size-menu__title::after{content:"21:9";float:right;font-size:.78em;opacity:.72;letter-spacing:.04em;}',
     '.player.mv-size-21-9{background:#000!important;}',
     '.player.mv-size-21-9 .player-video__video{left:8mm!important;top:0!important;width:calc(100% - 16mm)!important;height:100%!important;max-width:none!important;object-fit:fill!important;transform:none!important;}',
-    '.mv-quality-button{font-size:.72em;font-weight:800;letter-spacing:.02em;}',
+    '.player-panel__line-two .mv-quality-button{box-sizing:border-box!important;display:flex!important;align-items:center;justify-content:center;width:3.35em!important;min-width:3.35em!important;height:2.75em!important;padding:.35em .2em!important;margin:0!important;border-radius:50%!important;font-size:.72em;font-weight:800;letter-spacing:.02em;line-height:1;}',
     '@media (max-width:480px){.mv-size-menu{width:min(16em,calc(100vw - 2em));font-size:.94em;}}',
 
     /* У портреті не повертаємо весь плеєр: стискаємо центральні кнопки під екран. */
@@ -224,6 +224,72 @@
     try { $(el).on('hover:enter', invoke); } catch (e) {}
   }
 
+  function bindSideSpeedHold(player) {
+    if (player.getAttribute('data-mv-speed-hold') === '1') return;
+    player.setAttribute('data-mv-speed-hold', '1');
+    var timer = 0;
+    var reverseTimer = 0;
+    var active = false;
+    var side = '';
+    var previousRate = 1;
+    var wasPaused = false;
+
+    function clearHold() {
+      if (timer) clearTimeout(timer);
+      if (reverseTimer) clearInterval(reverseTimer);
+      timer = 0;
+      reverseTimer = 0;
+      if (!active) { side = ''; return; }
+      var v = video();
+      if (v) {
+        v.playbackRate = previousRate;
+        if (wasPaused) { try { v.pause(); } catch (e) {} }
+        else if (side === 'left') { try { v.play(); } catch (e) {} }
+      }
+      active = false;
+      side = '';
+    }
+
+    function isInteractive(target) {
+      return target && target.closest && target.closest('.selector,.button,.mv-btn,.player-panel__timeline,input,button');
+    }
+
+    player.addEventListener('touchstart', function (e) {
+      if (!e.touches || e.touches.length !== 1 || isInteractive(e.target)) return;
+      var rect = player.getBoundingClientRect();
+      var x = e.touches[0].clientX - rect.left;
+      if (x < rect.width * .32) side = 'left';
+      else if (x > rect.width * .68) side = 'right';
+      else return;
+      var v = video();
+      if (!v) { side = ''; return; }
+      e.preventDefault();
+      e.stopPropagation();
+      timer = setTimeout(function () {
+        active = true;
+        previousRate = v.playbackRate || 1;
+        wasPaused = v.paused;
+        if (side === 'right') {
+          v.playbackRate = 2;
+          if (wasPaused) { try { v.play(); } catch (err) {} }
+        } else {
+          v.pause();
+          reverseTimer = setInterval(function () {
+            v.currentTime = Math.max(0, v.currentTime - .1);
+          }, 50);
+        }
+      }, 320);
+    }, { passive: false, capture: true });
+    player.addEventListener('touchend', clearHold, { passive: true, capture: true });
+    player.addEventListener('touchcancel', clearHold, { passive: true, capture: true });
+    player.addEventListener('touchmove', function (e) {
+      if (side && e.touches && e.touches.length === 1) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, { passive: false, capture: true });
+  }
+
   function topButton(icon, label, action) {
     var button = document.createElement('div');
     button.className = 'mv-btn selector';
@@ -240,6 +306,7 @@
     var player = document.querySelector('.player');
     if (!panel || !player || player.getAttribute('data-mv-ui') === '1') return;
     player.setAttribute('data-mv-ui', '1');
+    bindSideSpeedHold(player);
     var cinema = currentSize() === 'cinema219';
     player.classList.toggle('mv-size-21-9', cinema);
     if (document.body) document.body.classList.toggle('lampa-player-cinema-fill', cinema);
@@ -310,7 +377,7 @@
     var qualityButton = panel.querySelector('.player-panel__quality');
     if (tracksButton && qualityButton && !panel.querySelector('.mv-quality-button')) {
       var customQuality = document.createElement('div');
-      customQuality.className = 'mv-quality-button mv-btn selector';
+      customQuality.className = 'mv-quality-button button selector';
       customQuality.setAttribute('role', 'button');
       customQuality.setAttribute('aria-label', 'Якість відео');
       customQuality.setAttribute('title', 'Якість відео');
