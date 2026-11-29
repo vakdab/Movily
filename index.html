@@ -78,6 +78,20 @@
         window.youtube_lazy_load = true
     </script>
 
+    <script>
+        /* Movily: без спливаючих вікон і запитів від плагінів.
+           1) UAFresh: вікно «UAKino → UAFresh» більше не показується (плагін перевіряє цей ключ).
+           2) Сніг: вимкнено «струсити, щоб очистити», бо через нього iOS питає доступ до «Руху й Орієнтації».
+              Один раз виставляємо 0; якщо захочеш, увімкни в Налаштування → Сніг на екранах. */
+        try {
+            if (!window.localStorage.getItem('uakino_renamed_seen')) window.localStorage.setItem('uakino_renamed_seen', '1');
+            if (!window.localStorage.getItem('movily_noshake_v1')) {
+                window.localStorage.setItem('snowfx_shake', '0');
+                window.localStorage.setItem('movily_noshake_v1', '1');
+            }
+        } catch (e) {}
+    </script>
+
     
     <!-- Movily: екран входу (лого) -->
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&display=swap" rel="stylesheet">
@@ -103,7 +117,7 @@
     <script>
         var lampa_url     = '';
         var cache_version = 'movily-no-hero-v1-' + Math.floor((new Date()).getTime() / 9e5); // Версія коміту + нове значення кожні 15 хвилин
-        var interface_cache_version = 'classic-v5-' + Math.floor((new Date()).getTime() / 9e5);
+        var interface_cache_version = 'classic-v6-' + Math.floor((new Date()).getTime() / 9e5);
             
         function urlJoin(base, add) {
             if (base.charAt(base.length - 1) !== '/') {
