@@ -14967,8 +14967,12 @@
       });
       return track;
     });
+    window.__movilyVoiceTracks = tracks;
     try { L().PlayerPanel.setTracks(tracks); } catch (e) {}
   }
+  window.__movilyGetVoiceTracks = function () {
+    return window.__movilyVoiceTracks || [];
+  };
   function boot() {
     if (!L() || !L().Player || !L().Player.listener) return false;
     try {
@@ -15085,18 +15089,23 @@
 
     /* Компактний вибір формату відео під кнопкою у верхньому меню. */
     '.mv-size-button{position:relative;}',
-    '.mv-size-menu{position:absolute;top:calc(100% + .65em);left:0;width:min(19em,calc(100vw - 2.4em));padding:.42em;border-radius:1.05em;background:rgba(28,31,38,.9);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.2);box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18);opacity:0;pointer-events:none;transform:translateY(-.35em) scale(.96);transform-origin:top left;transition:opacity .16s ease,transform .16s ease;z-index:20;}',
+    '.mv-size-menu{position:absolute;top:calc(100% + .45em);left:-1em;width:min(16.5em,calc(100vw - 2em));padding:.3em;border-radius:.9em;background:rgba(28,31,38,.92);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.2);box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18);opacity:0;pointer-events:none;transform:translateY(-.35em) scale(.96);transform-origin:top left;transition:opacity .16s ease,transform .16s ease;z-index:20;}',
     '.mv-size-menu.is-open{opacity:1;pointer-events:auto;transform:none;}',
-    '.mv-size-menu__item{display:block;width:100%;padding:.62em .72em;border:0;border-radius:.72em;background:transparent;color:#fff;text-align:left;font:inherit;line-height:1.12;cursor:pointer;}',
+    '.mv-size-menu__item{display:block;width:100%;padding:.5em .62em;border:0;border-radius:.62em;background:transparent;color:#fff;text-align:left;font:inherit;line-height:1.12;cursor:pointer;}',
     '.mv-size-menu__item + .mv-size-menu__item{margin-top:.08em;}',
     '.mv-size-menu__item.is-selected,.mv-size-menu__item:active{background:rgba(255,255,255,.18);}',
-    '.mv-size-menu__title{display:block;font-size:.84em;font-weight:700;}',
-    '.mv-size-menu__description{display:block;margin-top:.22em;color:rgba(255,255,255,.58);font-size:.68em;line-height:1.2;}',
+    '.mv-size-menu__title{display:block;font-size:.78em;font-weight:700;}',
+    '.mv-size-menu__description{display:block;margin-top:.18em;color:rgba(255,255,255,.58);font-size:.62em;line-height:1.2;}',
     '.mv-size-menu__item.is-selected .mv-size-menu__description{color:rgba(255,255,255,.75);}',
     '.mv-size-menu__item--cinema .mv-size-menu__title::after{content:"21:9";float:right;font-size:.78em;opacity:.72;letter-spacing:.04em;}',
     '.player.mv-size-21-9{background:#000!important;}',
     '.player.mv-size-21-9 .player-video__video{left:8mm!important;top:0!important;width:calc(100% - 16mm)!important;height:100%!important;max-width:none!important;object-fit:fill!important;transform:none!important;}',
-    '@media (max-width:480px){.mv-size-menu{width:min(18em,calc(100vw - 2em));font-size:.94em;}}',
+    '.mv-voice-button{position:relative;}',
+    '.mv-voice-menu{top:auto;bottom:calc(100% + .55em);left:auto;right:0;transform-origin:bottom right;}',
+    '.mv-voice-menu.is-open{transform:none;}',
+    '.mv-voice-menu__item{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.mv-voice-empty{display:block;padding:.58em .62em;color:rgba(255,255,255,.58);font-size:.68em;}',
+    '@media (max-width:480px){.mv-size-menu{width:min(16em,calc(100vw - 2em));font-size:.94em;}}',
 
     /* У портреті не повертаємо весь плеєр: стискаємо центральні кнопки під екран. */
     '@media (orientation:portrait){.player-panel__center{top:44%;gap:1.2em}.player-panel__line-two .player-panel__center{top:44%!important}.player-panel__center .player-panel__playpause{flex-basis:4.5em;width:4.5em;height:4.5em;min-width:4.5em;min-height:4.5em}.mv-skip{width:3.4em;height:3.4em}.player-panel__apex{max-width:none}.player-panel__apex-left-side{max-width:calc(100vw - 2em)}.player-next__episode{min-width:min(23em,calc(100vw - 2em));max-width:calc(100vw - 2em);min-height:6.4em}.player-next__thumbnail,.player-next__thumbnail-img{width:7em!important;min-width:7em;height:4.2em!important;flex-basis:7em}.player-next__episode-title{max-width:12em}.player-panel__timenow,.player-panel__timeend{font-size:.7em}.player-info__body{padding-left:4.2em;padding-right:4.2em}.player-info__title{width:76vw}}'
@@ -15188,6 +15197,53 @@
     for (var i = 0; i < items.length; i++) {
       items[i].classList.toggle('is-selected', items[i].getAttribute('data-size') === current);
     }
+  }
+
+  function voiceTracks() {
+    try {
+      if (typeof window.__movilyGetVoiceTracks === 'function') {
+        var external = window.__movilyGetVoiceTracks();
+        if (external && external.length) return external;
+      }
+      var pv = L().PlayerVideo;
+      var videoElement = pv && pv.video ? pv.video() : null;
+      var tracks = videoElement && videoElement.audioTracks;
+      if (!tracks && pv && pv.audioTracks) tracks = pv.audioTracks();
+      return tracks ? Array.prototype.slice.call(tracks) : [];
+    } catch (e) { return []; }
+  }
+
+  function openVoiceMenu(button) {
+    var menu = button.querySelector('.mv-voice-menu');
+    if (!menu) return;
+    var tracks = voiceTracks();
+    menu.innerHTML = '';
+    if (!tracks.length) {
+      var empty = document.createElement('div');
+      empty.className = 'mv-voice-empty';
+      empty.textContent = 'Немає доступних озвучок';
+      menu.appendChild(empty);
+    } else {
+      for (var i = 0; i < tracks.length; i++) {
+        var track = tracks[i];
+        var item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'mv-size-menu__item mv-voice-menu__item' + (track.selected || track.enabled ? ' is-selected' : '');
+        item.setAttribute('role', 'menuitemradio');
+        item.innerHTML = '<span class="mv-size-menu__title">' + (track.label || track.name || track.language || ('Озвучка ' + (i + 1))) + '</span>';
+        (function (selectedTrack) {
+          bindTap(item, function () {
+            try {
+              selectedTrack.selected = true;
+              selectedTrack.enabled = true;
+            } catch (e) {}
+            closeSizeMenu(menu);
+          });
+        })(track);
+        menu.appendChild(item);
+      }
+    }
+    menu.classList.toggle('is-open');
   }
 
   function video() {
@@ -15296,6 +15352,25 @@
       if (!sizeButton.contains(e.target)) closeSizeMenu(sizeMenu);
     });
     player.appendChild(top);
+
+    var tracksButton = panel.querySelector('.player-panel__tracks');
+    if (tracksButton && !panel.querySelector('.mv-voice-button')) {
+      var voiceButton = document.createElement('div');
+      voiceButton.className = 'mv-voice-button mv-btn selector';
+      voiceButton.setAttribute('role', 'button');
+      voiceButton.setAttribute('aria-label', 'Вибір озвучки');
+      voiceButton.setAttribute('title', 'Вибір озвучки');
+      voiceButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.5"/></svg>';
+      var voiceMenu = document.createElement('div');
+      voiceMenu.className = 'mv-size-menu mv-voice-menu';
+      voiceMenu.setAttribute('role', 'menu');
+      voiceButton.appendChild(voiceMenu);
+      bindTap(voiceButton, function () { openVoiceMenu(voiceButton); });
+      tracksButton.parentNode.insertBefore(voiceButton, tracksButton.nextSibling);
+      document.addEventListener('click', function (e) {
+        if (!voiceButton.contains(e.target)) closeSizeMenu(voiceMenu);
+      });
+    }
 
     var clock = document.createElement('div');
     clock.className = 'mv-clock';

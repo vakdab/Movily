@@ -91,8 +91,12 @@
       });
       return track;
     });
+    window.__movilyVoiceTracks = tracks;
     try { L().PlayerPanel.setTracks(tracks); } catch (e) {}
   }
+  window.__movilyGetVoiceTracks = function () {
+    return window.__movilyVoiceTracks || [];
+  };
   function boot() {
     if (!L() || !L().Player || !L().Player.listener) return false;
     try {
