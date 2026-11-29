@@ -15099,7 +15099,7 @@
     '.player-panel__line-two .mv-quality-button{box-sizing:border-box!important;display:flex!important;align-items:center;justify-content:center;width:3.35em!important;min-width:3.35em!important;height:2.75em!important;padding:.35em .2em!important;margin:0!important;border-radius:50%!important;font-size:.72em;font-weight:800;letter-spacing:.02em;line-height:1;}',
     '.mv-quality-capsule{display:flex;align-items:center;gap:.12em;padding:.12em;border-radius:3em;background:rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 20px rgba(0,0,0,.25);}',
     '.player-panel__line-two .mv-quality-capsule .mv-quality-button,.player-panel__line-two .mv-quality-capsule .mv-mute-button{flex:0 0 auto;}',
-    '.mv-mute-button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:2.75em;height:2.75em;padding:.7em;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer;}',
+    '.mv-mute-button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:3.2em;height:3.2em;padding:.78em;border-radius:50%;background:rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 20px rgba(0,0,0,.25);color:#fff;cursor:pointer;}',
     '.mv-mute-button svg{width:1.2em!important;height:1.2em!important;}',
     '.mv-mute-button .mv-mute-line{display:none;}',
     '.mv-mute-button.is-muted .mv-mute-line{display:block;}',
@@ -15261,10 +15261,9 @@
       else return;
       var v = video();
       if (!v) { side = ''; return; }
-      e.preventDefault();
-      e.stopPropagation();
       timer = setTimeout(function () {
         active = true;
+        try { L().PlayerPanel.listener.send('visible', { status: false }); } catch (err) {}
         previousRate = v.playbackRate || 1;
         wasPaused = v.paused;
         if (side === 'right') {
@@ -15281,7 +15280,7 @@
     player.addEventListener('touchend', clearHold, { passive: true, capture: true });
     player.addEventListener('touchcancel', clearHold, { passive: true, capture: true });
     player.addEventListener('touchmove', function (e) {
-      if (side && e.touches && e.touches.length === 1) {
+      if (active && side && e.touches && e.touches.length === 1) {
         e.preventDefault();
         e.stopPropagation();
       }
@@ -15406,8 +15405,10 @@
         syncMute();
       });
       qualityCapsule.appendChild(customQuality);
-      qualityCapsule.appendChild(muteButton);
-      tracksButton.parentNode.insertBefore(qualityCapsule, tracksButton);
+      var tracksGroup = tracksButton.parentNode;
+      var controlsRight = tracksButton.closest ? tracksButton.closest('.player-panel__right') : null;
+      (controlsRight || tracksGroup).insertBefore(qualityCapsule, tracksGroup);
+      (controlsRight || tracksGroup).insertBefore(muteButton, tracksGroup);
       syncMute();
       try {
         L().PlayerPanel.listener.follow('quality', function () {
