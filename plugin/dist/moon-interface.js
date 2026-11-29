@@ -14388,7 +14388,7 @@
   function tmdbId(card) {
     var id = card && card.id;
     if (card && ['cub', 'tmdb'].indexOf(card.source || 'tmdb') === -1) id = card.tmdb_id;
-    return typeof id === 'number' ? id : null;
+    return /^\d+$/.test(String(id || '')) ? parseInt(id, 10) : null;
   }
 
   // the season shown: Filter chip «Сезон: 1 сезон», else the card of the first row, else 1
@@ -14521,6 +14521,7 @@
 
   function scan() {
     fixTitles();
+    scanUafresh();
     try {
       var card = activeCard(), id = tmdbId(card);
       if (!id || !card.name && !card.original_name) return;
@@ -14539,6 +14540,82 @@
             fixTitles();
           });
         })(Array.prototype.slice.call(rows), season);
+      }
+    } catch (e) {}
+  }
+
+  // UAFresh currently asks TMDB with movie.id directly. Resolve the same source-aware ID as
+  // the player modules do, then repair only thumbnails that remain on UAFresh's shared fallback.
+  function uafreshNumber(value) {
+    return /^\d+$/.test(String(value == null ? '' : value)) ? parseInt(value, 10) : null;
+  }
+
+  function uafreshSeason(item, row) {
+    var season = uafreshNumber(item && item.season);
+    if (season == null && item && item.timeline) season = uafreshNumber(item.timeline.season);
+    if (season != null) return season;
+    var info = row.querySelector('.uakino-online__info');
+    var text = info && info.textContent || '';
+    var match = /(?:сезон|season)\s*(\d+)|(\d+)\s*(?:сезон|season)/i.exec(text);
+    if (match) return parseInt(match[1] || match[2], 10);
+    var tabs = document.querySelectorAll('.uakino-online .uakino-online__tabs .uakino-online__filter--active');
+    for (var i = 0; tabs && i < tabs.length; i++) {
+      match = /(?:сезон|season)\s*(\d+)|(\d+)\s*(?:сезон|season)/i.exec(tabs[i].textContent || '');
+      if (match) return parseInt(match[1] || match[2], 10);
+    }
+    return null;
+  }
+
+  function uafreshEpisode(item, row) {
+    var episode = uafreshNumber(item && item.episode);
+    if (episode == null && item && item.timeline) episode = uafreshNumber(item.timeline.episode);
+    if (episode != null && episode > 0) return episode;
+    var num = row.querySelector('.uakino-online__num');
+    episode = uafreshNumber(num && num.textContent.trim());
+    if (episode != null && episode > 0) return episode;
+    var title = String(item && item.title || '').replace(/<[^>]*>/g, '');
+    var match = /(\d+)\s*(?:сери|серія|серия|ep|episode|эпизод)|(?:сери[яі]|серія|episode|ep\.?|эпизод)\s*(\d+)|^\s*(\d+)[.\s)]/i.exec(title);
+    return match ? parseInt(match[1] || match[2] || match[3], 10) : null;
+  }
+
+  function scanUafresh() {
+    try {
+      var card = activeCard(), id = tmdbId(card);
+      if (!card || !id) return;
+      var jq = window.jQuery || window.$;
+      if (!jq) return;
+      var lists = document.querySelectorAll('.uakino-online__list');
+      for (var l = 0; l < lists.length; l++) {
+        var rows = lists[l].querySelectorAll('.uakino-online__item');
+        for (var i = 0; i < rows.length; i++) {
+          var row = rows[i];
+          var thumb = row.querySelector('.uakino-online__thumb--fallback');
+          if (!thumb) continue;
+          var item = jq(row).data('item') || {};
+          var season = uafreshSeason(item, row);
+          var episode = uafreshEpisode(item, row);
+          if (season == null || episode == null || episode < 1) continue;
+          var marker = id + ':' + season + ':' + episode;
+          if (thumb.getAttribute('data-mv-episode-art') === marker) continue;
+          thumb.setAttribute('data-mv-episode-art', marker);
+          (function (row, thumb, season, episode) {
+            load(id, season, function (eps) {
+              if (!eps || !document.documentElement.contains(row)) return;
+              var ep = eps[episode];
+              if (!ep || !ep.still_path || !thumb.classList.contains('uakino-online__thumb--fallback')) return;
+              var src = L().TMDB.image('t/p/w300' + ep.still_path);
+              if (!src) return;
+              thumb.style.backgroundImage = 'url("' + src + '")';
+              thumb.classList.remove('uakino-online__thumb--fallback');
+              if (ep.name) {
+                var title = row.querySelector('.uakino-online__title');
+                if (title && /^\s*(\d+\s*)?(сери[яи]|серія|episode|ep\.?|эпизод)\s*\d*\s*$/i.test(title.textContent)) {
+                  title.textContent = episode + '. ' + ep.name;
+                }
+              }
+            });
+          })(row, thumb, season, episode);
+        }
       }
     } catch (e) {}
   }
