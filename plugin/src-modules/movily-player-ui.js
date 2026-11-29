@@ -104,11 +104,7 @@
     '.mv-size-menu__item--cinema .mv-size-menu__title::after{content:"21:9";float:right;font-size:.78em;opacity:.72;letter-spacing:.04em;}',
     '.player.mv-size-21-9{background:#000!important;}',
     '.player.mv-size-21-9 .player-video__video{left:8mm!important;top:0!important;width:calc(100% - 16mm)!important;height:100%!important;max-width:none!important;object-fit:fill!important;transform:none!important;}',
-    '.mv-voice-button{position:relative;}',
-    '.mv-voice-menu{top:auto;bottom:calc(100% + .55em);left:auto;right:0;transform-origin:bottom right;}',
-    '.mv-voice-menu.is-open{transform:none;}',
-    '.mv-voice-menu__item{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    '.mv-voice-empty{display:block;padding:.58em .62em;color:rgba(255,255,255,.58);font-size:.68em;}',
+    '.mv-quality-button{font-size:.72em;font-weight:800;letter-spacing:.02em;}',
     '@media (max-width:480px){.mv-size-menu{width:min(16em,calc(100vw - 2em));font-size:.94em;}}',
 
     /* У портреті не повертаємо весь плеєр: стискаємо центральні кнопки під екран. */
@@ -201,53 +197,6 @@
     for (var i = 0; i < items.length; i++) {
       items[i].classList.toggle('is-selected', items[i].getAttribute('data-size') === current);
     }
-  }
-
-  function voiceTracks() {
-    try {
-      if (typeof window.__movilyGetVoiceTracks === 'function') {
-        var external = window.__movilyGetVoiceTracks();
-        if (external && external.length) return external;
-      }
-      var pv = L().PlayerVideo;
-      var videoElement = pv && pv.video ? pv.video() : null;
-      var tracks = videoElement && videoElement.audioTracks;
-      if (!tracks && pv && pv.audioTracks) tracks = pv.audioTracks();
-      return tracks ? Array.prototype.slice.call(tracks) : [];
-    } catch (e) { return []; }
-  }
-
-  function openVoiceMenu(button) {
-    var menu = button.querySelector('.mv-voice-menu');
-    if (!menu) return;
-    var tracks = voiceTracks();
-    menu.innerHTML = '';
-    if (!tracks.length) {
-      var empty = document.createElement('div');
-      empty.className = 'mv-voice-empty';
-      empty.textContent = 'Немає доступних озвучок';
-      menu.appendChild(empty);
-    } else {
-      for (var i = 0; i < tracks.length; i++) {
-        var track = tracks[i];
-        var item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'mv-size-menu__item mv-voice-menu__item' + (track.selected || track.enabled ? ' is-selected' : '');
-        item.setAttribute('role', 'menuitemradio');
-        item.innerHTML = '<span class="mv-size-menu__title">' + (track.label || track.name || track.language || ('Озвучка ' + (i + 1))) + '</span>';
-        (function (selectedTrack) {
-          bindTap(item, function () {
-            try {
-              selectedTrack.selected = true;
-              selectedTrack.enabled = true;
-            } catch (e) {}
-            closeSizeMenu(menu);
-          });
-        })(track);
-        menu.appendChild(item);
-      }
-    }
-    menu.classList.toggle('is-open');
   }
 
   function video() {
@@ -358,22 +307,24 @@
     player.appendChild(top);
 
     var tracksButton = panel.querySelector('.player-panel__tracks');
-    if (tracksButton && !panel.querySelector('.mv-voice-button')) {
-      var voiceButton = document.createElement('div');
-      voiceButton.className = 'mv-voice-button mv-btn selector';
-      voiceButton.setAttribute('role', 'button');
-      voiceButton.setAttribute('aria-label', 'Вибір озвучки');
-      voiceButton.setAttribute('title', 'Вибір озвучки');
-      voiceButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.5"/></svg>';
-      var voiceMenu = document.createElement('div');
-      voiceMenu.className = 'mv-size-menu mv-voice-menu';
-      voiceMenu.setAttribute('role', 'menu');
-      voiceButton.appendChild(voiceMenu);
-      bindTap(voiceButton, function () { openVoiceMenu(voiceButton); });
-      tracksButton.parentNode.insertBefore(voiceButton, tracksButton.nextSibling);
-      document.addEventListener('click', function (e) {
-        if (!voiceButton.contains(e.target)) closeSizeMenu(voiceMenu);
+    var qualityButton = panel.querySelector('.player-panel__quality');
+    if (tracksButton && qualityButton && !panel.querySelector('.mv-quality-button')) {
+      var customQuality = document.createElement('div');
+      customQuality.className = 'mv-quality-button mv-btn selector';
+      customQuality.setAttribute('role', 'button');
+      customQuality.setAttribute('aria-label', 'Якість відео');
+      customQuality.setAttribute('title', 'Якість відео');
+      customQuality.textContent = qualityButton.textContent || 'HD';
+      bindTap(customQuality, function () {
+        try { $(qualityButton).trigger('hover:enter'); }
+        catch (e) { qualityButton.click(); }
       });
+      tracksButton.parentNode.insertBefore(customQuality, tracksButton);
+      try {
+        L().PlayerPanel.listener.follow('quality', function () {
+          customQuality.textContent = qualityButton.textContent || 'HD';
+        });
+      } catch (e) {}
     }
 
     var clock = document.createElement('div');
