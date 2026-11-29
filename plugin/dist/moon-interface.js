@@ -15083,6 +15083,21 @@
     '.player-panel__tv-visible .player-panel__settings.hide,.player-panel__tv-visible .player-panel__subs.hide,.player-panel__tv-visible .player-panel__tracks.hide{display:none!important;}',
     '.player-panel__next-episode-name{font-size:.8em;max-width:18em;}',
 
+    /* Компактний вибір формату відео під кнопкою у верхньому меню. */
+    '.mv-size-button{position:relative;}',
+    '.mv-size-menu{position:absolute;top:calc(100% + .65em);left:0;width:min(19em,calc(100vw - 2.4em));padding:.42em;border-radius:1.05em;background:rgba(28,31,38,.9);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.2);box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18);opacity:0;pointer-events:none;transform:translateY(-.35em) scale(.96);transform-origin:top left;transition:opacity .16s ease,transform .16s ease;z-index:20;}',
+    '.mv-size-menu.is-open{opacity:1;pointer-events:auto;transform:none;}',
+    '.mv-size-menu__item{display:block;width:100%;padding:.62em .72em;border:0;border-radius:.72em;background:transparent;color:#fff;text-align:left;font:inherit;line-height:1.12;cursor:pointer;}',
+    '.mv-size-menu__item + .mv-size-menu__item{margin-top:.08em;}',
+    '.mv-size-menu__item.is-selected,.mv-size-menu__item:active{background:rgba(255,255,255,.18);}',
+    '.mv-size-menu__title{display:block;font-size:.84em;font-weight:700;}',
+    '.mv-size-menu__description{display:block;margin-top:.22em;color:rgba(255,255,255,.58);font-size:.68em;line-height:1.2;}',
+    '.mv-size-menu__item.is-selected .mv-size-menu__description{color:rgba(255,255,255,.75);}',
+    '.mv-size-menu__item--cinema .mv-size-menu__title::after{content:"21:9";float:right;font-size:.78em;opacity:.72;letter-spacing:.04em;}',
+    '.player.mv-size-21-9{background:#000!important;}',
+    '.player.mv-size-21-9 .player-video__video{left:8mm!important;top:0!important;width:calc(100% - 16mm)!important;height:100%!important;max-width:none!important;object-fit:fill!important;transform:none!important;}',
+    '@media (max-width:480px){.mv-size-menu{width:min(18em,calc(100vw - 2em));font-size:.94em;}}',
+
     /* У портреті не повертаємо весь плеєр: стискаємо центральні кнопки під екран. */
     '@media (orientation:portrait){.player-panel__center{top:44%;gap:1.2em}.player-panel__line-two .player-panel__center{top:44%!important}.player-panel__center .player-panel__playpause{flex-basis:4.5em;width:4.5em;height:4.5em;min-width:4.5em;min-height:4.5em}.mv-skip{width:3.4em;height:3.4em}.player-panel__apex{max-width:none}.player-panel__apex-left-side{max-width:calc(100vw - 2em)}.player-next__episode{min-width:min(23em,calc(100vw - 2em));max-width:calc(100vw - 2em);min-height:6.4em}.player-next__thumbnail,.player-next__thumbnail-img{width:7em!important;min-width:7em;height:4.2em!important;flex-basis:7em}.player-next__episode-title{max-width:12em}.player-panel__timenow,.player-panel__timeend{font-size:.7em}.player-info__body{padding-left:4.2em;padding-right:4.2em}.player-info__title{width:76vw}}'
   ].join('\n');
@@ -15102,13 +15117,10 @@
   var ICON_FWD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v4h-4"/><text x="12" y="15.5" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" stroke="none">10</text></svg>';
 
   var SIZE_MODES = [
-    { value: 'default', label: 'За замовчуванням' },
-    { value: 'cover', label: 'Розширити' },
-    { value: 'fill', label: 'Заповнити' },
-    { value: 's115', label: 'Збільшити 115%' },
-    { value: 's130', label: 'Збільшити 130%' },
-    { value: 'v115', label: 'По вертикалі 115%' },
-    { value: 'v130', label: 'По вертикалі 130%' }
+    { value: 'default', label: 'За замовчуванням', description: 'Розмір відео за замовчуванням' },
+    { value: 'cover', label: 'Розширити', description: 'Розширює відео на весь екран' },
+    { value: 'fill', label: 'Заповнити', description: 'Помістити відео на весь екран' },
+    { value: 'cinema219', label: '21:9', description: 'Повна висота, чорні поля по 8 мм з боків', cinema: true }
   ];
   var clockTimer = 0;
   var clockElement = null;
@@ -15133,8 +15145,8 @@
   }
 
   function currentSize() {
-    try { return L().Storage.get('player_size', 'default') || 'default'; }
-    catch (e) { return 'default'; }
+    try { return L().Storage.get('player_size', 'cinema219') || 'cinema219'; }
+    catch (e) { return 'cinema219'; }
   }
 
   function setSizeButtonLabel(button, value) {
@@ -15146,24 +15158,36 @@
     button.setAttribute('title', label);
   }
 
-  function cycleVideoSize(button) {
-    var current = currentSize();
-    var index = -1;
-    for (var i = 0; i < SIZE_MODES.length; i++) {
-      if (SIZE_MODES[i].value === current) { index = i; break; }
-    }
-    var next = SIZE_MODES[(index + 1) % SIZE_MODES.length];
-    setSizeButtonLabel(button, next.value);
+  function setVideoSize(value) {
+    var player = document.querySelector('.player');
+    var cinema = value === 'cinema219';
+    if (player) player.classList.toggle('mv-size-21-9', cinema);
+    if (document.body) document.body.classList.toggle('lampa-player-cinema-fill', cinema);
+    var coreValue = value === 'cinema219' ? 'default' : value;
     try {
       if (L().PlayerPanel && L().PlayerPanel.listener) {
-        L().PlayerPanel.listener.send('size', { size: next.value });
-        return;
+        L().PlayerPanel.listener.send('size', { size: coreValue });
+      } else if (L().PlayerVideo) {
+        L().PlayerVideo.size(coreValue);
       }
     } catch (e) {}
-    try {
-      L().PlayerVideo.size(next.value);
-      L().Storage.set('player_size', next.value);
-    } catch (e) {}
+    try { L().Storage.set('player_size', value); } catch (e) {}
+  }
+
+  function closeSizeMenu(menu) {
+    if (menu) menu.classList.remove('is-open');
+  }
+
+  function openSizeMenu(button) {
+    var menu = button.querySelector('.mv-size-menu');
+    if (!menu) return;
+    var open = menu.classList.toggle('is-open');
+    if (!open) return;
+    var current = currentSize();
+    var items = menu.querySelectorAll('.mv-size-menu__item');
+    for (var i = 0; i < items.length; i++) {
+      items[i].classList.toggle('is-selected', items[i].getAttribute('data-size') === current);
+    }
   }
 
   function video() {
@@ -15207,6 +15231,9 @@
     var player = document.querySelector('.player');
     if (!panel || !player || player.getAttribute('data-mv-ui') === '1') return;
     player.setAttribute('data-mv-ui', '1');
+    var cinema = currentSize() === 'cinema219';
+    player.classList.toggle('mv-size-21-9', cinema);
+    if (document.body) document.body.classList.toggle('lampa-player-cinema-fill', cinema);
 
     var center = panel.querySelector('.player-panel__center');
     var pp = center && center.querySelector('.player-panel__playpause');
@@ -15240,9 +15267,34 @@
         if (pip) pip.click();
       }
     }));
-    var sizeButton = topButton(ICON_SIZE, 'Розмір відео', function () { cycleVideoSize(sizeButton); });
+    var sizeButton = topButton(ICON_SIZE, 'Розмір відео', function () { openSizeMenu(sizeButton); });
+    sizeButton.classList.add('mv-size-button');
+    var sizeMenu = document.createElement('div');
+    sizeMenu.className = 'mv-size-menu';
+    sizeMenu.setAttribute('role', 'menu');
+    for (var i = 0; i < SIZE_MODES.length; i++) {
+      var mode = SIZE_MODES[i];
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'mv-size-menu__item' + (mode.cinema ? ' mv-size-menu__item--cinema' : '');
+      item.setAttribute('data-size', mode.value);
+      item.setAttribute('role', 'menuitemradio');
+      item.innerHTML = '<span class="mv-size-menu__title">' + mode.label + '</span><span class="mv-size-menu__description">' + mode.description + '</span>';
+      (function (value) {
+        bindTap(item, function () {
+          setVideoSize(value);
+          setSizeButtonLabel(sizeButton, value);
+          closeSizeMenu(sizeMenu);
+        });
+      })(mode.value);
+      sizeMenu.appendChild(item);
+    }
+    sizeButton.appendChild(sizeMenu);
     setSizeButtonLabel(sizeButton, currentSize());
     top.appendChild(sizeButton);
+    document.addEventListener('click', function (e) {
+      if (!sizeButton.contains(e.target)) closeSizeMenu(sizeMenu);
+    });
     player.appendChild(top);
 
     var clock = document.createElement('div');
