@@ -27,6 +27,43 @@
       _track: t };
   }
 
+  function languageTitle(lang, index) {
+    lang = String(lang || '').trim().replace(/_/g, '-');
+    if (!lang || lang.toLowerCase() === 'und') return 'Аудіодоріжка ' + (index + 1);
+    try {
+      if (window.Intl && window.Intl.DisplayNames) {
+        var locale = window.Lampa && window.Lampa.Storage && window.Lampa.Storage.get('language') || window.navigator && window.navigator.language || 'uk';
+        var display = new window.Intl.DisplayNames([locale], { type: 'language' }).of(lang);
+        if (display && display.toLowerCase() !== lang.toLowerCase()) return display;
+      }
+    } catch (e) {}
+    var names = { uk: 'українська', en: 'англійська', ru: 'російська', pl: 'польська', de: 'німецька', fr: 'французька', es: 'іспанська', it: 'італійська', ja: 'японська', ko: 'корейська', zh: 'китайська', tr: 'турецька', pt: 'португальська', ar: 'арабська' };
+    return names[lang.toLowerCase().split('-')[0]] || lang.toUpperCase();
+  }
+
+  function audioTitle(track, index) {
+    var label = String(track.label || '').trim();
+    var language = languageTitle(track.language || track.audioLanguage, index);
+    var title = label && label.toLowerCase() !== language.toLowerCase() ? label + ' · ' + language : label || language;
+    var channels = Number(track.channelsCount || 0);
+    if (channels > 1) {
+      var layout = channels === 6 ? '5.1' : channels === 8 ? '7.1' : channels + 'ch';
+      if (title.indexOf(layout) < 0) title += ' · ' + layout;
+    }
+    return title;
+  }
+
+  function variantAudioMatch(variant, audio) {
+    if (!audio) return false;
+    if (audio.variantAudioId != null) return variant.audioId != null && String(variant.audioId) === String(audio.variantAudioId);
+    var language = variant.audioLanguage || variant.language || 'und';
+    if (String(language).toLowerCase() !== String(audio.language || 'und').toLowerCase()) return false;
+    if (variant.label && audio.label && variant.label !== audio.label) return false;
+    var roles = variant.audioRoles || [];
+    if (roles.length && audio.roles && audio.roles.length && roles.join(',') !== audio.roles.join(',')) return false;
+    return !(variant.channelsCount && audio.channelsCount && variant.channelsCount !== audio.channelsCount);
+  }
+
   function ShakaHls(cfg) {
     var self = this, shaka = window.shaka;
     var handlers = {}, video = null, player = null, destroyed = false, loadedSrc = null;
@@ -79,20 +116,70 @@
       vids.sort(function (a, b) { return (a.height || 0) - (b.height || 0) || (a.bandwidth || 0) - (b.bandwidth || 0); });
       self.levels = vids.map(levelFromTrack);
 
-      langs = [];
-      var names = {};
+      var audio = [];
+      try { audio = typeof player.getAudioTracks === 'function' ? player.getAudioTracks() || [] : []; } catch (e) { audio = []; }
+      var variantAudio = [], byAudioId = {};
       vt.forEach(function (t) {
-        var key = (t.language || 'und') + '|' + (t.audioRoles || []).join(',') + '|' + (t.label || '');
-        if (!names[key]) { names[key] = 1; langs.push({ key: key, lang: t.language || 'und', label: t.label, roles: t.audioRoles || [] }); }
+        if (t.audioId == null) return;
+        var key = String(t.audioId), item = byAudioId[key];
+        if (!item) {
+          item = byAudioId[key] = { variantAudioId: t.audioId, language: t.audioLanguage || t.language || 'und', label: t.label || '', roles: t.audioRoles || [], channelsCount: t.channelsCount || 0, active: !!t.active };
+          variantAudio.push(item);
+        } else if (t.active) item.active = true;
       });
-      self.audioTracks = langs.length > 1 ? langs.map(function (a, i) {
-        return { id: i, name: a.label || a.lang, lang: a.lang, language: a.lang, label: a.label || a.lang };
-      }) : [];
-      var act = vt.find(function (t) { return t.active; });
-      if (act) {
-        var ai = langs.findIndex(function (a) { return a.lang === (act.language || 'und') && (a.label || '') === (act.label || ''); });
-        audioIdx = ai < 0 ? 0 : ai;
+      if (variantAudio.length) {
+        var usedAudio = [];
+        variantAudio.forEach(function (a, index) {
+          var sourceIndex = audio.findIndex(function (t, i) {
+            if (usedAudio[i]) return false;
+            return String(t.language || 'und').toLowerCase() === String(a.language || 'und').toLowerCase() &&
+              (!a.label || !t.label || a.label === t.label) &&
+              (!(a.roles || []).length || !(t.roles || []).length || a.roles.join(',') === t.roles.join(','));
+          });
+          if (sourceIndex < 0 && audio.length === variantAudio.length && !usedAudio[index]) sourceIndex = index;
+          a.source = sourceIndex >= 0 ? audio[sourceIndex] : null;
+          if (sourceIndex >= 0) {
+            usedAudio[sourceIndex] = true;
+            var source = audio[sourceIndex];
+            if ((!a.language || a.language === 'und') && source.language) a.language = source.language;
+            a.label = a.label || source.label || '';
+            a.roles = a.roles.length ? a.roles : source.roles || [];
+            a.channelsCount = a.channelsCount || source.channelsCount || 0;
+          }
+        });
+        langs = variantAudio;
+      } else {
+        langs = audio.map(function (t) {
+          return { source: t, language: t.language || t.audioLanguage || 'und', label: t.label || '', roles: t.roles || t.audioRoles || [], channelsCount: t.channelsCount || 0, active: !!t.active };
+        });
       }
+      if (!langs.length) {
+        var seenAudio = {};
+        vt.forEach(function (t, index) {
+          var lang = t.audioLanguage || t.language || 'und', label = t.label || '', roles = t.audioRoles || [];
+          var key = [lang, label, roles.join(','), t.channelsCount || '', t.audioCodec || ''].join('|');
+          if (lang === 'und' && !label && !roles.length && !t.channelsCount && !t.audioCodec) key += '|variant:' + (t.id == null ? index : t.id);
+          if (!seenAudio[key]) {
+            var item = { source: null, language: lang, label: label, roles: roles, channelsCount: t.channelsCount || 0, active: !!t.active };
+            seenAudio[key] = item;
+            langs.push(item);
+          } else if (t.active) seenAudio[key].active = true;
+        });
+      }
+      self.audioTracks = langs.map(function (a, i) {
+        var title = audioTitle(a, i);
+        var language = languageTitle(a.language, i), label = String(a.label || '').trim();
+        if (label.toLowerCase() === language.toLowerCase()) label = '';
+        var channels = Number(a.channelsCount || 0);
+        if (channels > 1) {
+          var layout = channels === 6 ? '5.1' : channels === 8 ? '7.1' : channels + 'ch';
+          if (label.indexOf(layout) < 0) label = label ? label + ' · ' + layout : layout;
+        }
+        return { id: i, name: title, lang: a.language, language: language, label: label };
+      });
+      var ai = langs.findIndex(function (a) { return a.active; });
+      if (ai >= 0) audioIdx = ai;
+      else if (audioIdx >= langs.length) audioIdx = 0;
       var tt = player.getTextTracks();
       self.subtitleTracks = tt.map(function (t, i) { return { id: i, name: t.label || t.language || 'Sub ' + (i + 1), lang: t.language, _t: t }; });
     }
@@ -125,7 +212,7 @@
         player.configure({ abr: { enabled: false } });
         var want = self.levels[i]._track, aud = langs[audioIdx];
         var cand = player.getVariantTracks().filter(function (t) { return (t.width || 0) === (want.width || 0) && (t.height || 0) === (want.height || 0); });
-        var pick = cand.filter(function (t) { return aud && t.language === aud.lang; }).sort(function (a, b) { return b.bandwidth - a.bandwidth; })[0] ||
+        var pick = cand.filter(function (t) { return variantAudioMatch(t, aud); }).sort(function (a, b) { return b.bandwidth - a.bandwidth; })[0] ||
           cand.sort(function (a, b) { return b.bandwidth - a.bandwidth; })[0];
         if (pick) player.selectVariantTrack(pick, true);
       }
@@ -135,7 +222,22 @@
       set: function (i) {
         if (!player || !langs[i]) return;
         audioIdx = i;
-        player.selectAudioLanguage(langs[i].lang, (langs[i].roles || [])[0]);
+        var audio = langs[i];
+        if (audio.variantAudioId != null) {
+          var variants = player.getVariantTracks();
+          var active = variants.find(function (t) { return t.active; });
+          var candidates = variants.filter(function (t) { return String(t.audioId) === String(audio.variantAudioId); });
+          if (active) {
+            var sameSize = candidates.filter(function (t) { return t.width === active.width && t.height === active.height; });
+            if (sameSize.length) candidates = sameSize;
+          }
+          candidates.sort(function (a, b) { return (b.bandwidth || 0) - (a.bandwidth || 0); });
+          if (candidates.length) { player.selectVariantTrack(candidates[0], true); return; }
+        }
+        try {
+          if (typeof player.selectAudioTrack === 'function' && audio.source) player.selectAudioTrack(audio.source);
+          else player.selectAudioLanguage(audio.language, (audio.roles || [])[0]);
+        } catch (e) { player.selectAudioLanguage(audio.language, (audio.roles || [])[0]); }
       }
     });
     Object.defineProperty(self, 'subtitleTrack', {
