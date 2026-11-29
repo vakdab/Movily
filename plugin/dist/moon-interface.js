@@ -1215,6 +1215,9 @@
     reset_d:     ['Только пункты этой папки', 'Лише пункти цієї теки', 'Only this folder’s options'],
     tor_full:    ['Полное название раздачи', 'Повна назва роздачі', 'The release’s full title'],
     tor_season:  ['Сезон %1', 'Сезон %1', 'Season %1'],
+    filter_4k:   ['4K', '4K', '4K'],
+    filter_1080: ['1080p', '1080p', '1080p'],
+    filter_uk:   ['УКР', 'УКР', 'UKR'],
   };
   function uiLang() { var l = 'ru'; try { l = String(Lampa.Storage.get('language', 'ru') || 'ru'); } catch (e) {} return l; }
   // the column of STR (and of the pack's own text lists) for the interface language: ru, uk, English
@@ -4509,7 +4512,7 @@
     viewedObs.observe(el, { childList: true });
   }
   // quick chips over the list: Lampa's own filter (quality, the Ukrainian language), switched in place
-  var TQ = [{ key: 'quality', val: '4k', label: '4K' }, { key: 'quality', val: '1080p', label: '1080p' }, { key: 'lang', uk: true, label: 'UKR' }];
+  var TQ = [{ key: 'quality', val: '4k', label: tr('filter_4k') }, { key: 'quality', val: '1080p', label: tr('filter_1080') }, { key: 'lang', uk: true, label: tr('filter_uk') }];
   function torComp() { try { var a = Lampa.Activity.active(); return a && a.component === 'torrents' && a.activity && a.activity.component; } catch (e) { return null; } }
   function torFilter(comp) { return objOf(comp.getFilterData()); }
   function tqVal(c) { return c.uk ? Lampa.Lang.translate('filter_lang_uk') : c.val; }
@@ -14679,15 +14682,30 @@
     if (m) return parseInt(m[1] || m[2] || m[3], 10);
     return index + 1;
   }
+  function explicitSeasonOf(it) {
+    var text = String(it && (it.title || it.name || it.url) || '').replace(/<[^>]*>/g, '');
+    var m = /(?:\bs|season|сезон\s*)(\d{1,2})/i.exec(text);
+    return m ? parseInt(m[1], 10) : null;
+  }
   function seasonOf(list, playdata) {
     var s;
-    for (var i = 0; i < list.length; i++) {
-      s = list[i].season !== undefined ? list[i].season : (list[i].timeline && list[i].timeline.season);
-      if (s !== undefined && s !== null && /^\d+$/.test(String(s))) return parseInt(s, 10);
-    }
+    // Під час запуску Lampa вже знає сезон поточної серії. Він має пріоритет над
+    // першим елементом плейлиста: джерела часто створюють список без season або
+    // помилково ставлять усім елементам season=1.
     s = playdata && (playdata.season !== undefined ? playdata.season : (playdata.timeline && playdata.timeline.season));
     if (s !== undefined && s !== null && /^\d+$/.test(String(s))) return parseInt(s, 10);
-    // фільтр на сторінці джерела: «Сезон: 2 сезон»
+    try {
+      var card = activeCard();
+      s = card && (card.season !== undefined ? card.season : (card.season_number !== undefined ? card.season_number : (card.timeline && card.timeline.season)));
+      if (s !== undefined && s !== null && /^\d+$/.test(String(s))) return parseInt(s, 10);
+    } catch (e) {}
+    // Поточна серія іноді зберігає сезон тільки в назві/шляху.
+    try {
+      var current = playdata && (playdata.title || playdata.name || playdata.url || '');
+      var currentMatch = /(?:s|season|сезон\s*)(\d{1,2})/i.exec(String(current));
+      if (currentMatch) return parseInt(currentMatch[1], 10);
+    } catch (e) {}
+    // Фільтр на сторінці джерела: «Сезон: 2 сезон».
     try {
       var chips = document.querySelectorAll('.explorer__files-head .simple-button, .filter--filter, .torrent-filter .simple-button');
       for (var c = 0; c < chips.length; c++) {
@@ -14695,6 +14713,11 @@
         if (m) return parseInt(m[1] || m[2], 10);
       }
     } catch (e) {}
+    // Лише після всіх контекстних джерел дивимося на елементи плейлиста.
+    for (var i = 0; i < list.length; i++) {
+      s = list[i].season !== undefined ? list[i].season : (list[i].timeline && list[i].timeline.season);
+      if (s !== undefined && s !== null && /^\d+$/.test(String(s))) return parseInt(s, 10);
+    }
     return 1;
   }
 
@@ -14727,7 +14750,11 @@
   function enrich(it, ep, card, n, season) {
     var changed = false;
     if (it.episode === undefined || it.episode === null) { it.episode = n; changed = true; }
-    if ((it.season === undefined || it.season === null) && isSerial(card)) { it.season = season; changed = true; }
+    var explicitSeason = explicitSeasonOf(it);
+    if (isSerial(card) && (it.season === undefined || it.season === null || (it.season === 1 && season !== 1 && explicitSeason === null))) {
+      it.season = explicitSeason || season;
+      changed = true;
+    }
     if (!it.thumbnail || it.__mv_thumb) {
       var p = pic(ep, card);
       // реальний кадр серії замінює запасний backdrop, але не чужий thumbnail від джерела
@@ -14770,13 +14797,30 @@
     var any = false;
     list.forEach(function (it, i) { if (enrich(it, null, card, nums[i], season)) any = true; });
 
-    // 2) коли прийде TMDB: справжні кадри і назви
-    if (id) load(id, season, function (eps) {
-      if (!eps) return;
-      var ch = false;
-      list.forEach(function (it, i) { if (enrich(it, eps[nums[i]], card, nums[i], season)) ch = true; });
-      if (ch) redraw(list);
-    });
+    // 2) коли прийде TMDB: справжні кадри і назви. Групуємо за сезоном,
+    // щоб плейлист іншого сезону не отримував назви/кадри першого.
+    if (id) {
+      var groups = {};
+      list.forEach(function (it, i) {
+        // Якщо Lampa/джерело віддало всім елементам season=1, контекст плеєра
+        // важливіший. Явний S02/Season 2 у назві все ж має перевагу.
+        var explicitSeason = explicitSeasonOf(it);
+        var itemSeason = explicitSeason || season;
+        if (!groups[itemSeason]) groups[itemSeason] = [];
+        groups[itemSeason].push({ item: it, index: i, episode: nums[i] });
+      });
+      Object.keys(groups).forEach(function (seasonKey) {
+        var groupSeason = parseInt(seasonKey, 10);
+        load(id, groupSeason, function (eps) {
+          if (!eps) return;
+          var ch = false;
+          groups[seasonKey].forEach(function (entry) {
+            if (enrich(entry.item, eps[entry.episode], card, entry.episode, groupSeason)) ch = true;
+          });
+          if (ch) redraw(list);
+        });
+      });
+    }
     return any;
   }
 

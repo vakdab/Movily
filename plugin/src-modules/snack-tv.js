@@ -90,6 +90,9 @@
     reset_d:     ['Только пункты этой папки', 'Лише пункти цієї теки', 'Only this folder’s options'],
     tor_full:    ['Полное название раздачи', 'Повна назва роздачі', 'The release’s full title'],
     tor_season:  ['Сезон %1', 'Сезон %1', 'Season %1'],
+    filter_4k:   ['4K', '4K', '4K'],
+    filter_1080: ['1080p', '1080p', '1080p'],
+    filter_uk:   ['УКР', 'УКР', 'UKR'],
   };
   function uiLang() { var l = 'ru'; try { l = String(Lampa.Storage.get('language', 'ru') || 'ru'); } catch (e) {} return l; }
   // the column of STR (and of the pack's own text lists) for the interface language: ru, uk, English
@@ -3384,7 +3387,7 @@
     viewedObs.observe(el, { childList: true });
   }
   // quick chips over the list: Lampa's own filter (quality, the Ukrainian language), switched in place
-  var TQ = [{ key: 'quality', val: '4k', label: '4K' }, { key: 'quality', val: '1080p', label: '1080p' }, { key: 'lang', uk: true, label: 'UKR' }];
+  var TQ = [{ key: 'quality', val: '4k', label: tr('filter_4k') }, { key: 'quality', val: '1080p', label: tr('filter_1080') }, { key: 'lang', uk: true, label: tr('filter_uk') }];
   function torComp() { try { var a = Lampa.Activity.active(); return a && a.component === 'torrents' && a.activity && a.activity.component; } catch (e) { return null; } }
   function torFilter(comp) { return objOf(comp.getFilterData()); }
   function tqVal(c) { return c.uk ? Lampa.Lang.translate('filter_lang_uk') : c.val; }

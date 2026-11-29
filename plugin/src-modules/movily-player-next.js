@@ -39,15 +39,30 @@
     if (m) return parseInt(m[1] || m[2] || m[3], 10);
     return index + 1;
   }
+  function explicitSeasonOf(it) {
+    var text = String(it && (it.title || it.name || it.url) || '').replace(/<[^>]*>/g, '');
+    var m = /(?:\bs|season|сезон\s*)(\d{1,2})/i.exec(text);
+    return m ? parseInt(m[1], 10) : null;
+  }
   function seasonOf(list, playdata) {
     var s;
-    for (var i = 0; i < list.length; i++) {
-      s = list[i].season !== undefined ? list[i].season : (list[i].timeline && list[i].timeline.season);
-      if (s !== undefined && s !== null && /^\d+$/.test(String(s))) return parseInt(s, 10);
-    }
+    // Під час запуску Lampa вже знає сезон поточної серії. Він має пріоритет над
+    // першим елементом плейлиста: джерела часто створюють список без season або
+    // помилково ставлять усім елементам season=1.
     s = playdata && (playdata.season !== undefined ? playdata.season : (playdata.timeline && playdata.timeline.season));
     if (s !== undefined && s !== null && /^\d+$/.test(String(s))) return parseInt(s, 10);
-    // фільтр на сторінці джерела: «Сезон: 2 сезон»
+    try {
+      var card = activeCard();
+      s = card && (card.season !== undefined ? card.season : (card.season_number !== undefined ? card.season_number : (card.timeline && card.timeline.season)));
+      if (s !== undefined && s !== null && /^\d+$/.test(String(s))) return parseInt(s, 10);
+    } catch (e) {}
+    // Поточна серія іноді зберігає сезон тільки в назві/шляху.
+    try {
+      var current = playdata && (playdata.title || playdata.name || playdata.url || '');
+      var currentMatch = /(?:s|season|сезон\s*)(\d{1,2})/i.exec(String(current));
+      if (currentMatch) return parseInt(currentMatch[1], 10);
+    } catch (e) {}
+    // Фільтр на сторінці джерела: «Сезон: 2 сезон».
     try {
       var chips = document.querySelectorAll('.explorer__files-head .simple-button, .filter--filter, .torrent-filter .simple-button');
       for (var c = 0; c < chips.length; c++) {
@@ -55,6 +70,11 @@
         if (m) return parseInt(m[1] || m[2], 10);
       }
     } catch (e) {}
+    // Лише після всіх контекстних джерел дивимося на елементи плейлиста.
+    for (var i = 0; i < list.length; i++) {
+      s = list[i].season !== undefined ? list[i].season : (list[i].timeline && list[i].timeline.season);
+      if (s !== undefined && s !== null && /^\d+$/.test(String(s))) return parseInt(s, 10);
+    }
     return 1;
   }
 
@@ -87,7 +107,11 @@
   function enrich(it, ep, card, n, season) {
     var changed = false;
     if (it.episode === undefined || it.episode === null) { it.episode = n; changed = true; }
-    if ((it.season === undefined || it.season === null) && isSerial(card)) { it.season = season; changed = true; }
+    var explicitSeason = explicitSeasonOf(it);
+    if (isSerial(card) && (it.season === undefined || it.season === null || (it.season === 1 && season !== 1 && explicitSeason === null))) {
+      it.season = explicitSeason || season;
+      changed = true;
+    }
     if (!it.thumbnail || it.__mv_thumb) {
       var p = pic(ep, card);
       // реальний кадр серії замінює запасний backdrop, але не чужий thumbnail від джерела
@@ -130,13 +154,30 @@
     var any = false;
     list.forEach(function (it, i) { if (enrich(it, null, card, nums[i], season)) any = true; });
 
-    // 2) коли прийде TMDB: справжні кадри і назви
-    if (id) load(id, season, function (eps) {
-      if (!eps) return;
-      var ch = false;
-      list.forEach(function (it, i) { if (enrich(it, eps[nums[i]], card, nums[i], season)) ch = true; });
-      if (ch) redraw(list);
-    });
+    // 2) коли прийде TMDB: справжні кадри і назви. Групуємо за сезоном,
+    // щоб плейлист іншого сезону не отримував назви/кадри першого.
+    if (id) {
+      var groups = {};
+      list.forEach(function (it, i) {
+        // Якщо Lampa/джерело віддало всім елементам season=1, контекст плеєра
+        // важливіший. Явний S02/Season 2 у назві все ж має перевагу.
+        var explicitSeason = explicitSeasonOf(it);
+        var itemSeason = explicitSeason || season;
+        if (!groups[itemSeason]) groups[itemSeason] = [];
+        groups[itemSeason].push({ item: it, index: i, episode: nums[i] });
+      });
+      Object.keys(groups).forEach(function (seasonKey) {
+        var groupSeason = parseInt(seasonKey, 10);
+        load(id, groupSeason, function (eps) {
+          if (!eps) return;
+          var ch = false;
+          groups[seasonKey].forEach(function (entry) {
+            if (enrich(entry.item, eps[entry.episode], card, entry.episode, groupSeason)) ch = true;
+          });
+          if (ch) redraw(list);
+        });
+      });
+    }
     return any;
   }
 

@@ -119,11 +119,18 @@
       var audio = [];
       try { audio = typeof player.getAudioTracks === 'function' ? player.getAudioTracks() || [] : []; } catch (e) { audio = []; }
       var variantAudio = [], byAudioId = {};
-      vt.forEach(function (t) {
-        if (t.audioId == null) return;
-        var key = String(t.audioId), item = byAudioId[key];
+      // У частини HLS/DASH-маніфестів Shaka не заповнює audioId. Не відкидаємо
+      // такі варіанти: групуємо їх за мовою/назвою/роллю, а повністю безіменні
+      // варіанти залишаємо окремими за id, щоб озвучки не зливалися в одну.
+      vt.forEach(function (t, index) {
+        var language = t.audioLanguage || t.language || 'und';
+        var roles = t.audioRoles || [];
+        var baseKey = [language, t.label || '', roles.join(','), t.channelsCount || '', t.audioCodec || ''].join('|');
+        var key = t.audioId != null ? String(t.audioId) : baseKey;
+        if (t.audioId == null && baseKey === 'und|||0|') key += '|variant:' + (t.id == null ? index : t.id);
+        var item = byAudioId[key];
         if (!item) {
-          item = byAudioId[key] = { variantAudioId: t.audioId, language: t.audioLanguage || t.language || 'und', label: t.label || '', roles: t.audioRoles || [], channelsCount: t.channelsCount || 0, active: !!t.active };
+          item = byAudioId[key] = { variantAudioId: t.audioId, language: language, label: t.label || '', roles: roles, channelsCount: t.channelsCount || 0, active: !!t.active };
           variantAudio.push(item);
         } else if (t.active) item.active = true;
       });
