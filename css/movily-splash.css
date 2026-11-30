@@ -1,4 +1,4 @@
-/* Movily startup splash — adapted from the supplied HTML. */
+/* Movily startup splash — optimized for compositor-friendly mobile animation. */
 #movily-splash {
     --movily-splash-bg: #000;
     --movily-splash-line: #fff;
@@ -54,6 +54,7 @@
     100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2, .3); }
 }
 
+/* Shrink the logo into a short pill; avoid animating its layout dimensions. */
 .movily-splash__pill {
     position: absolute;
     top: calc(50% - 26px);
@@ -63,28 +64,32 @@
     border-radius: 26px;
     background: var(--movily-splash-line);
     opacity: 0;
-    animation: movily-splash-morph .5s cubic-bezier(.65, 0, .35, 1) 1.55s forwards;
+    transform: scaleY(1);
+    animation: movily-splash-pill-collapse .45s cubic-bezier(.65, 0, .35, 1) 1.55s forwards;
 }
 
-@keyframes movily-splash-morph {
-    0% {
-        top: calc(50% - 26px);
-        left: calc(50% - 62px);
-        right: calc(50% - 62px);
-        height: 52px;
-        border-radius: 26px;
-        background: #fff;
-        opacity: 1;
-    }
-    100% {
-        top: calc(50% - 1.5px);
-        left: 26px;
-        right: 0;
-        height: 3px;
-        border-radius: 2px;
-        background: var(--movily-splash-track);
-        opacity: 1;
-    }
+@keyframes movily-splash-pill-collapse {
+    0% { opacity: 1; transform: scaleY(1); }
+    100% { opacity: 0; transform: scaleY(.06); }
+}
+
+/* Static track revealed with scaleX, which is cheaper to animate on iOS than width. */
+.movily-splash__track {
+    position: absolute;
+    top: calc(50% - 1.5px);
+    left: 26px;
+    right: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--movily-splash-track);
+    opacity: 0;
+    transform: scaleX(0);
+    transform-origin: left center;
+    animation: movily-splash-track-reveal .45s cubic-bezier(.65, 0, .35, 1) 1.55s forwards;
+}
+
+@keyframes movily-splash-track-reveal {
+    to { opacity: 1; transform: scaleX(1); }
 }
 
 .movily-splash__play {
@@ -110,15 +115,17 @@
     position: absolute;
     top: calc(50% - 1.5px);
     left: 26px;
-    width: 0;
+    right: 0;
     height: 3px;
     border-radius: 2px;
     background: var(--movily-splash-line);
+    transform: scaleX(0);
+    transform-origin: left center;
     animation: movily-splash-load 1.3s cubic-bezier(.45, .05, .3, 1) 2.1s forwards;
 }
 
 @keyframes movily-splash-load {
-    to { width: calc(100% - 26px); }
+    to { transform: scaleX(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -129,6 +136,7 @@
         transform: translate(-50%, -50%);
     }
     .movily-splash__pill,
+    .movily-splash__track,
     .movily-splash__play,
     .movily-splash__fill { display: none; }
 }
