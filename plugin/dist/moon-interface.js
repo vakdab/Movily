@@ -14880,6 +14880,22 @@
   if (window.__movily_stream_url) return;
   window.__movily_stream_url = true;
 
+  var HLS_PROXY = 'https://movily-hls-proxy.vakdabpro.workers.dev/';
+
+  function proxyAshdiHls(url) {
+    if (typeof url !== 'string' || !url) return url;
+    if (/^https:\/\/movily-hls-proxy\.vakdabpro\.workers\.dev\//i.test(url)) return url;
+    try {
+      var parsed = new URL(url, window.location.href);
+      if (!/^https?:$/i.test(parsed.protocol)) return url;
+      if (!/(^|\.)ashdi\.vip$/i.test(parsed.hostname)) return url;
+      if (!/\.m3u8(?:$|[?#])/i.test(parsed.pathname + parsed.search + parsed.hash)) return url;
+      return HLS_PROXY + '?url=' + encodeURIComponent(url);
+    } catch (e) {
+      return url;
+    }
+  }
+
   function clean(value) {
     if (typeof value !== 'string') return value;
     var url = value.trim().replace(/^['"]|['"]$/g, '').replace(/&amp;/g, '&');
@@ -14894,7 +14910,7 @@
       if ((text.charAt(0) === '{' || text.charAt(0) === '[')) {
         try { return urlFrom(JSON.parse(text)); } catch (e) {}
       }
-      return text;
+      return proxyAshdiHls(text);
     }
     if (Array.isArray(value)) {
       for (var i = 0; i < value.length; i++) {
