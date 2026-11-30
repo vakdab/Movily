@@ -1,6 +1,9 @@
 {
-	"name": "Lampa",
-	"version": "latest",
-	"parameter": "content:{PREFIX}{domain}/msx/start.json",
-	"action": "link:{PREFIX}{domain}"
+  "name": "Movily",
+  "version": "1.0.0",
+  "parameter": "menu:{PREFIX}{SERVER}/msx/menu.json",
+  "launcher": {
+    "icon": "movie",
+    "color": "msx-black-soft"
+  }
 }
