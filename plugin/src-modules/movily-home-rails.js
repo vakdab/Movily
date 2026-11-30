@@ -61,8 +61,57 @@
     };
     return data;
   }
+  function moreTitle() {
+    var lang = language();
+    return lang === 'ru' || lang === 'be' ? 'Ещё' : lang === 'en' ? 'More' : 'Ще';
+  }
+  function openMore(row) {
+    var lampa = L();
+    var source = row.kind === 'anime' ? 'cub' : 'tmdb';
+    if (row.kind !== 'anime') {
+      try { source = lampa.Storage.field('source') || source; } catch (e) {}
+    }
+    var page = { url: row.more.url, title: titleFor(row), component: 'category', source: source, page: 1 };
+    if (row.more.genres) page.genres = row.more.genres;
+    lampa.Activity.push(page);
+  }
+  function moreCard(row, posterPath) {
+    var label = moreTitle();
+    var data = {
+      id: 'movily_more_' + row.kind,
+      title: label,
+      name: label,
+      source: 'tmdb',
+      method: row.type,
+      media_type: row.type,
+      params: {}
+    };
+    if (posterPath) data.poster_path = posterPath;
+    else data.img = './img/img_load.svg';
+    data.params.createInstance = function () {
+      return L().Maker.make('Card', data, function (module) { return module.only('Card', 'Callback'); });
+    };
+    data.params.emit = {
+      onCreate: function () {
+        var root = this.html && (this.html[0] || this.html);
+        var view = root && root.querySelector && root.querySelector('.card__view');
+        if (!view) return;
+        if (root.classList) root.classList.add('card--movily-more');
+        view.style.position = 'relative';
+        var overlay = document.createElement('div');
+        overlay.className = 'movily-more-label';
+        overlay.textContent = label;
+        overlay.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;padding:8px;background:linear-gradient(145deg,rgba(4,10,26,.38),rgba(4,10,26,.82));color:#fff;font-size:22px;font-weight:700;text-shadow:0 2px 5px rgba(0,0,0,.9);pointer-events:none;';
+        view.appendChild(overlay);
+      },
+      onlyEnter: function () { openMore(row); }
+    };
+    return data;
+  }
   function deliver(row, callback, list) {
-    var results = visibleItems(row, list).map(function (item) { return card(item, row.type); });
+    var items = visibleItems(row, list);
+    var results = items.map(function (item) { return card(item, row.type); });
+    results.push(moreCard(row, items.length ? items[items.length - 1].poster_path : ''));
     callback({
       title: titleFor(row),
       results: results,
@@ -94,10 +143,10 @@
     if (!lampa || !lampa.ContentRows || !lampa.ContentRows.add || !lampa.TMDB || !lampa.Reguest) return false;
     if (rowsRegistered) return true;
     var rows = [
-      { kind: 'movies', type: 'movie', index: 2, url: 'trending/movie/week', uk: 'Фільми', ru: 'Фильмы', en: 'Movies' },
-      { kind: 'series', type: 'tv', index: 3, url: 'trending/tv/week', uk: 'Серіали', ru: 'Сериалы', en: 'TV Series' },
-      { kind: 'cartoons', type: 'movie', index: 4, url: 'discover/movie?with_genres=16&sort_by=popularity.desc', uk: 'Мультфільми', ru: 'Мультфильмы', en: 'Cartoons' },
-      { kind: 'anime', type: 'tv', index: 5, url: 'discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc', uk: 'Аніме', ru: 'Аниме', en: 'Anime' }
+      { kind: 'movies', type: 'movie', index: 2, url: 'trending/movie/week', more: { url: 'movie' }, uk: 'Фільми', ru: 'Фильмы', en: 'Movies' },
+      { kind: 'series', type: 'tv', index: 3, url: 'trending/tv/week', more: { url: 'tv' }, uk: 'Серіали', ru: 'Сериалы', en: 'TV Series' },
+      { kind: 'cartoons', type: 'movie', index: 4, url: 'discover/movie?with_genres=16&sort_by=popularity.desc', more: { url: 'movie', genres: 16 }, uk: 'Мультфільми', ru: 'Мультфильмы', en: 'Cartoons' },
+      { kind: 'anime', type: 'tv', index: 5, url: 'discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc', more: { url: 'anime' }, uk: 'Аніме', ru: 'Аниме', en: 'Anime' }
     ];
     rows.forEach(function (row) {
       lampa.ContentRows.add({
