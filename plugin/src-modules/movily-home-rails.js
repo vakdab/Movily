@@ -40,7 +40,7 @@
       if (row.kind === 'cartoons') return !isAnime(item);
       if (row.kind === 'anime') return isAnime(item);
       return true;
-    }).slice(0, 20);
+    }).slice(0, 14);
   }
   function card(item, type) {
     var data = {};
