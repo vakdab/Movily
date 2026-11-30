@@ -69,6 +69,14 @@
       params: { items: { view: 15, mapping: 'line' } }
     });
   }
+  var rowsRegistered = false;
+  var homeRows = {
+    movily_streamings_row: true,
+    movily_home_movies: true,
+    movily_home_series: true,
+    movily_home_cartoons: true,
+    movily_home_anime: true
+  };
   function load(row, callback) {
     var key = row.kind + ':' + tmdbLanguage();
     var saved = cache[key];
@@ -84,6 +92,7 @@
   function addRows() {
     var lampa = L();
     if (!lampa || !lampa.ContentRows || !lampa.ContentRows.add || !lampa.TMDB || !lampa.Reguest) return false;
+    if (rowsRegistered) return true;
     var rows = [
       { kind: 'movies', type: 'movie', index: 2, url: 'trending/movie/week', uk: 'Фільми', ru: 'Фильмы', en: 'Movies' },
       { kind: 'series', type: 'tv', index: 3, url: 'trending/tv/week', uk: 'Серіали', ru: 'Сериалы', en: 'TV Series' },
@@ -101,13 +110,81 @@
         }
       });
     });
+    rowsRegistered = true;
     return true;
   }
+  function filterHomeSource(source, api) {
+    if (!source || typeof source.main !== 'function' || source.main.__movily_home_filter) return false;
+    var originalMain = source.main;
+    var filteredMain = function () {
+      var lampa = L();
+      var contentRows = lampa && lampa.ContentRows;
+      var storage = lampa && lampa.Storage;
+      var originalRowsCall = contentRows && contentRows.call;
+      var originalPartNext = api.partNext;
+      var originalStorageGet = storage && storage.get;
+      if (typeof originalRowsCall !== 'function' || typeof originalPartNext !== 'function' || typeof originalStorageGet !== 'function') {
+        return originalMain.apply(this, arguments);
+      }
+
+      var allowed = [];
+      var sawMainRows = false;
+      contentRows.call = function (screen, params, calls) {
+        if (screen !== 'main' || !Array.isArray(calls)) return originalRowsCall.apply(this, arguments);
+        sawMainRows = true;
+        var rowCalls = [];
+        storage.get = function (key, fallback) {
+          if (typeof key === 'string' && key.indexOf('content_rows_') === 0 && !homeRows[key.slice('content_rows_'.length)]) return false;
+          return originalStorageGet.apply(this, arguments);
+        };
+        try {
+          originalRowsCall.call(this, screen, params, rowCalls);
+        } finally {
+          storage.get = originalStorageGet;
+        }
+        rowCalls.forEach(function (rowCall) { allowed.push(rowCall); });
+        Array.prototype.push.apply(calls, rowCalls);
+      };
+      api.partNext = function (parts) {
+        if (sawMainRows && Array.isArray(parts)) {
+          for (var i = parts.length - 1; i >= 0; i--) {
+            if (allowed.indexOf(parts[i]) < 0) parts.splice(i, 1);
+          }
+        }
+        return originalPartNext.apply(this, arguments);
+      };
+      try {
+        return originalMain.apply(this, arguments);
+      } finally {
+        contentRows.call = originalRowsCall;
+        api.partNext = originalPartNext;
+        storage.get = originalStorageGet;
+      }
+    };
+    filteredMain.__movily_home_filter = true;
+    source.main = filteredMain;
+    return true;
+  }
+  function filterHome() {
+    var lampa = L();
+    var api = lampa && lampa.Api;
+    var sources = api && api.sources;
+    if (!api || typeof api.partNext !== 'function' || !sources) return false;
+    var installed = 0;
+    Object.keys(sources).forEach(function (name) {
+      if (filterHomeSource(sources[name], api)) installed++;
+    });
+    return installed > 0;
+  }
+  function setup() {
+    if (!addRows()) return false;
+    return filterHome();
+  }
   function start() {
-    if (addRows()) return;
+    if (setup()) return;
     var tries = 0;
     var timer = setInterval(function () {
-      if (addRows() || ++tries >= 100) clearInterval(timer);
+      if (setup() || ++tries >= 100) clearInterval(timer);
     }, 200);
   }
   if (window.appready) start();
