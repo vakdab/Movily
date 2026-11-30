@@ -1,9 +1,0 @@
-{
-  "name": "Movily",
-  "version": "1.0.0",
-  "parameter": "menu:{PREFIX}{SERVER}/msx/menu.json",
-  "launcher": {
-    "icon": "movie",
-    "color": "msx-black-soft"
-  }
-}
