@@ -1,0 +1,134 @@
+/* Movily startup splash — adapted from the supplied HTML. */
+#movily-splash {
+    --movily-splash-bg: #000;
+    --movily-splash-line: #fff;
+    --movily-splash-track: #4a4a4a;
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--movily-splash-bg);
+    color: #fff;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .5s ease, visibility .5s ease;
+}
+
+#movily-splash.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.movily-splash__stage {
+    position: relative;
+    width: min(72vw, 300px);
+    height: 200px;
+}
+
+.movily-splash__logo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(34vw, 150px);
+    aspect-ratio: 1;
+    background: #fff;
+    -webkit-mask: url('../img/movily-splash-logo.png') center / contain no-repeat;
+    mask: url('../img/movily-splash-logo.png') center / contain no-repeat;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.8);
+    animation: movily-splash-pop .45s cubic-bezier(.2, .8, .3, 1) .1s forwards,
+               movily-splash-squash .32s cubic-bezier(.5, 0, .8, .4) 1.4s forwards;
+}
+
+@keyframes movily-splash-pop {
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes movily-splash-squash {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    60% { opacity: 1; transform: translate(-50%, -50%) scale(1.1, .45); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2, .3); }
+}
+
+.movily-splash__pill {
+    position: absolute;
+    top: calc(50% - 26px);
+    left: calc(50% - 62px);
+    right: calc(50% - 62px);
+    height: 52px;
+    border-radius: 26px;
+    background: var(--movily-splash-line);
+    opacity: 0;
+    animation: movily-splash-morph .5s cubic-bezier(.65, 0, .35, 1) 1.55s forwards;
+}
+
+@keyframes movily-splash-morph {
+    0% {
+        top: calc(50% - 26px);
+        left: calc(50% - 62px);
+        right: calc(50% - 62px);
+        height: 52px;
+        border-radius: 26px;
+        background: #fff;
+        opacity: 1;
+    }
+    100% {
+        top: calc(50% - 1.5px);
+        left: 26px;
+        right: 0;
+        height: 3px;
+        border-radius: 2px;
+        background: var(--movily-splash-track);
+        opacity: 1;
+    }
+}
+
+.movily-splash__play {
+    position: absolute;
+    top: calc(50% - 8px);
+    left: calc(50% - 5px);
+    width: 0;
+    height: 0;
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+    border-left: 13px solid #000;
+    opacity: 0;
+    animation: movily-splash-triangle .5s cubic-bezier(.65, 0, .35, 1) 1.55s forwards;
+}
+
+@keyframes movily-splash-triangle {
+    0% { left: calc(50% - 5px); border-left-color: #000; opacity: 1; }
+    50% { border-left-color: #000; }
+    100% { left: 2px; border-left-color: #fff; opacity: 1; }
+}
+
+.movily-splash__fill {
+    position: absolute;
+    top: calc(50% - 1.5px);
+    left: 26px;
+    width: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--movily-splash-line);
+    animation: movily-splash-load 1.3s cubic-bezier(.45, .05, .3, 1) 2.1s forwards;
+}
+
+@keyframes movily-splash-load {
+    to { width: calc(100% - 26px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #movily-splash { transition-duration: .01ms; }
+    .movily-splash__logo {
+        animation: none;
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+    .movily-splash__pill,
+    .movily-splash__play,
+    .movily-splash__fill { display: none; }
+}

@@ -29,20 +29,43 @@
     <link rel="stylesheet" href="./vender/keypad/style.css">
 
     <link rel="stylesheet" href="css/app.css?v=4.66">
+    <link rel="stylesheet" href="css/movily-splash.css?v=1">
     <style>
         /* Movily: не показувати стандартний інтерфейс Lampa до завершення темізації плагіном. */
         html:not(.movily-interface-ready) #app { visibility: hidden; }
     </style>
     <script>
-        /* Плагін відкриє інтерфейс після ініціалізації; таймер не залишить сайт порожнім у разі збою. */
-        window.__movilyRevealInterface = function () {
-            document.documentElement.classList.add('movily-interface-ready');
-            if (window.__movilyInterfaceFallback) {
-                clearTimeout(window.__movilyInterfaceFallback);
-                window.__movilyInterfaceFallback = null;
+        /* Відкриваємо сайт, коли готові і інтерфейс, і анімація заставки. */
+        (function () {
+            var interfaceReady = false;
+            var splashFinished = false;
+            var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            function revealWhenReady() {
+                if (!interfaceReady || !splashFinished) return;
+                document.documentElement.classList.add('movily-interface-ready');
+                var splash = document.getElementById('movily-splash');
+                if (splash) splash.classList.add('is-hidden');
+                if (window.__movilyInterfaceFallback) {
+                    clearTimeout(window.__movilyInterfaceFallback);
+                    window.__movilyInterfaceFallback = null;
+                }
             }
-        };
-        window.__movilyInterfaceFallback = setTimeout(window.__movilyRevealInterface, 7000);
+
+            window.__movilyRevealInterface = function () {
+                interfaceReady = true;
+                revealWhenReady();
+            };
+            window.__movilyInterfaceFallback = setTimeout(function () {
+                interfaceReady = true;
+                splashFinished = true;
+                revealWhenReady();
+            }, 7000);
+            setTimeout(function () {
+                splashFinished = true;
+                revealWhenReady();
+            }, prefersReducedMotion ? 300 : 3700);
+        })();
     </script>
 </head>
 <body style="background: #1d1f20;">
@@ -108,11 +131,19 @@
     </script>
 
     
-    <!-- Movily: екран входу (лого) -->
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&display=swap" rel="stylesheet">
+    <!-- Movily: анімована стартова заставка з логотипом -->
     
     <div id="app">
 
+    </div>
+
+    <div id="movily-splash" role="status" aria-label="Movily завантажується">
+        <div class="movily-splash__stage" aria-hidden="true">
+            <div class="movily-splash__logo"></div>
+            <div class="movily-splash__pill"></div>
+            <div class="movily-splash__play"></div>
+            <div class="movily-splash__fill"></div>
+        </div>
     </div>
 
     <div class="no-network hide">
