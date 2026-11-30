@@ -13394,7 +13394,7 @@
     if (type === 'tv' && !data.original_title) data.original_title = data.original_name || '';
     data.params = data.params || {};
     data.params.createInstance = function () {
-      return L().Maker.make('Card', this, function (module) { return module.only('Card', 'Callback'); });
+      return L().Maker.make('Card', data, function (module) { return module.only('Card', 'Callback'); });
     };
     data.params.emit = {
       onlyEnter: function () {
