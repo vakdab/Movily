@@ -111,6 +111,32 @@
   }
   function itemsForCurrent() {
     var play = current();
+    var bridge = window.__movily_uafresh_voice_bridge;
+    if (bridge && typeof bridge.list === 'function') {
+      try {
+        var bridged = bridge.list(play) || [];
+        if (bridged.length) {
+          var meta = play && play.movily_uafresh || {};
+          var season = number(meta.season);
+          var episode = number(meta.episode);
+          var url = playbackUrl(play);
+          var match = null;
+          for (var b = 0; b < bridged.length; b++) {
+            if (meta.group && bridged[b].group === meta.group) { match = bridged[b]; break; }
+            if (url && sameUrl(url, directUrl(bridged[b]))) { match = bridged[b]; }
+          }
+          if (match) {
+            if (season === null) season = number(match.season);
+            if (episode === null) episode = number(match.episode);
+          }
+          return {
+            play: play,
+            context: { season: season, episode: episode, url: url, match: match, uafresh: true },
+            items: bridged
+          };
+        }
+      } catch (e) {}
+    }
     var all = sourceItems();
     var episode = context(play, all);
     if (!episode) return { play: play, context: null, items: [] };
@@ -207,6 +233,26 @@
     var episode = data.context;
     var season = episode ? episode.season : number(item && item.season);
     var currentEpisode = episode ? episode.episode : number(item && item.episode);
+    if (episode && episode.uafresh) {
+      var state = playbackTime(play);
+      var bridge = window.__movily_uafresh_voice_bridge;
+      if (bridge && typeof bridge.switchVoice === 'function') {
+        var bridgePlay = {};
+        Object.keys(play).forEach(function (key) { bridgePlay[key] = play[key]; });
+        bridgePlay.movily_uafresh = {
+          provider: 'uafresh',
+          group: episode.match && episode.match.group || '',
+          season: season,
+          episode: currentEpisode
+        };
+        if (bridge.switchVoice(group, bridgePlay, makeTimeline(play, state))) {
+          restorePlayback(state);
+          activeGroup = group;
+          window.__movily_voice_group = group;
+        }
+      }
+      return;
+    }
     var oldList = [];
     try { oldList = L().PlayerPlaylist.get() || []; } catch (e) {}
     var next = makePlaylist(sourceItems(), group, oldList, season);
@@ -229,7 +275,8 @@
   function buildVoiceTracks(items, episode) {
     var groups = voiceGroups(items);
     if (groups.length < 2) return [];
-    var selected = activeGroup && groups.indexOf(activeGroup) >= 0 ? activeGroup : '';
+    var selected = episode && episode.uafresh && episode.match ? episode.match.group : '';
+    if (!selected) selected = activeGroup && groups.indexOf(activeGroup) >= 0 ? activeGroup : '';
     if (!selected && episode && episode.match) selected = episode.match.group;
     if (!selected) selected = groups[0];
     activeGroup = selected;

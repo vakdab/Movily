@@ -164,7 +164,7 @@
     <script>
         var lampa_url     = '';
         var cache_version = 'movily-core-streams-v2';
-        var interface_cache_version = 'movily-ui-voices-live-v1';
+        var interface_cache_version = 'movily-ui-voices-uafresh-v1';
             
         function urlJoin(base, add) {
             if (base.charAt(base.length - 1) !== '/') {
@@ -228,7 +228,7 @@
             /* Movily: джерело UAFresh та його AniTube/ASHDI resolver.
                L-vid не підключаємо: його auth-gate працює незалежно від UAFresh,
                перекриває плеєр на публічному сайті та додає зайвий мережевий таймаут. */
-            putScript('https://uakino.ofreshofresh.workers.dev/uakino.js?v=' + cache_version, function () {}, function () {})
+            putScript('plugin/dist/uafresh-movily.js?v=uafresh-movily-v1', function () {}, function () {})
             /* Movily: Shaka Player замість hls.js у вбудованому плеєрі (з відкатом на hls.js) */
             putScript('plugin/dist/movily-shaka.js?v=shaka1-' + cache_version, function () {}, function () {})
             /* Movily: сніг (власний розділ налаштувань) */
