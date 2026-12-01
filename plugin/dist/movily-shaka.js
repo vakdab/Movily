@@ -7,6 +7,15 @@
  */
 (function () {
   'use strict';
+  function isAppleMobile() {
+    var ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  /* iOS/iPadOS: do not replace Hls. Safari's native HLS is the most reliable path. */
+  if (isAppleMobile()) {
+    window.__movily_shaka_apple_native = true;
+    return;
+  }
   if (window.__movily_shaka) return;
   window.__movily_shaka = true;
 

@@ -16078,7 +16078,8 @@
   if (window.__movily_anime4k_loaded) return;
   window.__movily_anime4k_loaded = true;
   var overlays = [], lib = window['anime4k-webgpu'];
-  function safari() { var u = navigator.userAgent || ''; return /AppleWebKit/i.test(u) && !/(CriOS|Chrome|Chromium|EdgiOS|FxiOS|OPiOS)/i.test(u); }
+  function appleMobile() { var u = navigator.userAgent || ''; return /iPhone|iPad|iPod/i.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function safari() { var u = navigator.userAgent || ''; return appleMobile() || (/AppleWebKit/i.test(u) && !/(CriOS|Chrome|Chromium|EdgiOS|FxiOS|OPiOS)/i.test(u)); }
   function video() { try { if (window.Lampa && Lampa.PlayerVideo) return Lampa.PlayerVideo.video(); } catch (e) {} return document.querySelector('.player video'); }
   function makeButton() { var b = document.createElement('button'); b.type = 'button'; b.className = 'mv-webvsr-button selector'; b.textContent = '4K'; b.title = 'Увімкнути Anime4K'; b.setAttribute('aria-label', b.title); return b; }
   function Overlay(v) {
