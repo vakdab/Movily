@@ -11,6 +11,10 @@
   function checkCapability() {
     if (capability) return capability;
     capability = (async function () {
+      // Anime4K-WebGPU's large CNN pipeline can lose the WebGPU device on iPhone
+      // Safari and throw outside the caller's promise. Keep iPhone playback and
+      // player controls stable by using the safe CSS fallback there.
+      if (ios()) throw new Error('На iPhone використовується безпечний режим');
       if (!navigator.gpu || !window.GPUTextureUsage) throw new Error('WebGPU недоступний');
       var adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
       if (!adapter) throw new Error('GPU-адаптер недоступний');
