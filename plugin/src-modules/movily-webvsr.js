@@ -57,7 +57,13 @@
     if (getComputedStyle(this.parent).position === 'static') this.parent.style.position = 'relative';
     this.parent.appendChild(this.canvas);
     var player = document.querySelector('.player');
-    (player || this.parent).appendChild(this.button);
+    var qualityCapsule = document.querySelector('.mv-quality-capsule');
+    if (qualityCapsule) {
+      qualityCapsule.appendChild(this.button);
+      this.button.classList.add('mv-webvsr-inline');
+    } else {
+      (player || this.parent).appendChild(this.button);
+    }
     this.button.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
       this.toggle();
@@ -186,7 +192,7 @@
   function start() {
     var css = document.createElement('style');
     css.id = 'movily-webvsr-style';
-    css.textContent = '.mv-webvsr-button{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:30;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.16);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 20px rgba(0,0,0,.28);color:#fff;font:800 10px -apple-system,Segoe UI,sans-serif;letter-spacing:.04em;cursor:pointer;opacity:0;transition:opacity .2s,background .2s}.player--panel-visible .mv-webvsr-button,.mv-webvsr-button:focus{opacity:1}.mv-webvsr-button.is-on{background:linear-gradient(180deg,#3a4150,#252a34)}.mv-webvsr-button:disabled{opacity:.28;cursor:not-allowed}.mv-webvsr-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;object-fit:contain}';
+    css.textContent = '.mv-webvsr-button{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:30;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.16);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 20px rgba(0,0,0,.28);color:#fff;font:800 10px -apple-system,Segoe UI,sans-serif;letter-spacing:.04em;cursor:pointer;opacity:0;transition:opacity .2s,background .2s}.player--panel-visible .mv-webvsr-button,.mv-webvsr-button:focus{opacity:1}.mv-webvsr-button.is-on{background:linear-gradient(180deg,#3a4150,#252a34)}.mv-webvsr-button:disabled{opacity:.28!important;cursor:not-allowed}.mv-webvsr-button.mv-webvsr-inline{position:static;transform:none;z-index:auto;width:4.15em;height:3.2em;min-width:4.15em;flex:0 0 auto;border:0;border-radius:2em;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:1}.mv-webvsr-button.mv-webvsr-inline.is-on{background:rgba(255,255,255,.2)}.mv-webvsr-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;object-fit:contain}';
     document.head.appendChild(css);
     try { if (Lampa.Player && Lampa.Player.listener) Lampa.Player.listener.follow('start', function () { setTimeout(addForCurrentPlayer, 200); setTimeout(addForCurrentPlayer, 800); }); } catch (e) {}
     addForCurrentPlayer();
