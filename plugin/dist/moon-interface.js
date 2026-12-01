@@ -16102,12 +16102,13 @@
     v.addEventListener('emptied', this.stop.bind(this)); v.addEventListener('loadstart', this.stop.bind(this));
   }
   Overlay.prototype.sync = function () { var r = this.video.getBoundingClientRect(); this.canvas.style.left = r.left + 'px'; this.canvas.style.top = r.top + 'px'; this.canvas.style.width = r.width + 'px'; this.canvas.style.height = r.height + 'px'; };
-  Overlay.prototype.set = function (on, disabled, msg) { this.button.classList.toggle('is-on', !!on); this.button.disabled = !!disabled; this.button.textContent = on ? '4K✓' : '4K'; this.button.title = msg || (on ? 'Вимкнути Anime4K' : 'Увімкнути Anime4K'); };
-  Overlay.prototype.stop = function () { this.active = false; this.canvas.style.display = 'none'; this.set(false, false); };
+  Overlay.prototype.set = function (on, disabled, msg) { this.button.classList.toggle('is-on', !!on); this.button.disabled = !!disabled; this.button.textContent = on ? (this.fallback ? 'HD✓' : '4K✓') : '4K'; this.button.title = msg || (on ? (this.fallback ? 'Вимкнути покращення відео' : 'Вимкнути Anime4K') : 'Увімкнути Anime4K'); };
+  Overlay.prototype.startFallback = function () { this.fallback = true; this.active = true; this.running = false; this.video.style.webkitFilter = 'contrast(1.08) saturate(1.14) brightness(1.02)'; this.video.style.filter = 'contrast(1.08) saturate(1.14) brightness(1.02)'; this.set(true, false, 'Легке покращення відео для старої iOS'); };
+  Overlay.prototype.stop = function () { this.active = false; this.fallback = false; this.canvas.style.display = 'none'; this.video.style.removeProperty('filter'); this.video.style.removeProperty('-webkit-filter'); this.set(false, false); };
   Overlay.prototype.start = async function () {
     if (this.active || this.running) return;
-    if (!lib || !lib.render || !lib.CNNx2UL) { this.set(false, true, 'Anime4K не завантажився'); return; }
-    try { await checkCapability(); } catch (e) { this.set(false, true, 'Anime4K потребує Safari 26 або новішу версію iOS'); return; }
+    if (!lib || !lib.render || !lib.CNNx2UL) { this.startFallback(); return; }
+    try { await checkCapability(); } catch (e) { this.startFallback(); return; }
     this.active = true; this.running = true; this.set(true, false);
     try {
       if (this.video.readyState < 2) await new Promise(function (ok) { this.video.addEventListener('loadeddata', ok, { once: true }); }.bind(this));
