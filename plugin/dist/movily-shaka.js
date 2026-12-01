@@ -68,6 +68,7 @@
     var self = this, shaka = window.shaka;
     var handlers = {}, video = null, player = null, destroyed = false, loadedSrc = null;
     var autoABR = true, curLevel = -1;
+    var transientRecoveryTimer = null, transientRecoveryCount = 0;
     self.levels = []; self.audioTracks = []; self.subtitleTracks = [];
     self.streamController = {};
     var langs = [], audioIdx = 0, subIdx = -1;
@@ -88,15 +89,29 @@
       player = new shaka.Player();
       var requestedTimeout = Number(cfg && cfg.manifestLoadTimeout) || 10000;
       var manifestTimeout = Math.min(Math.max(requestedTimeout, 4000), 12000);
+      var retry = { timeout: Math.max(manifestTimeout, 15000), maxAttempts: 6, baseDelay: 500, backoffFactor: 2, fuzzFactor: 0.5 };
       player.configure({
-        manifest: { retryParameters: { timeout: manifestTimeout, maxAttempts: 2 } },
-        streaming: { bufferingGoal: 30, rebufferingGoal: 1.5, stallEnabled: true, retryParameters: { maxAttempts: 3 } },
+        manifest: { retryParameters: retry },
+        streaming: { bufferingGoal: 45, rebufferingGoal: 3, stallEnabled: true, retryParameters: retry },
         abr: { enabled: true }
       });
       player.addEventListener('error', function (e) {
         var d = (e && e.detail) || {};
         var fatal = d.severity === 2;
         var manifest = d.category === 4;
+        var transient = !manifest && (d.code === 1001 || d.code === 1002 || d.code === 1003 || d.code === 1010);
+        if (transient && player && !destroyed) {
+          transientRecoveryCount++;
+          if (transientRecoveryTimer) clearTimeout(transientRecoveryTimer);
+          transientRecoveryTimer = setTimeout(function () {
+            transientRecoveryTimer = null;
+            try {
+              if (player && typeof player.retryStreaming === 'function') player.retryStreaming();
+            } catch (err) { log('відновлення streaming', err && err.message); }
+          }, Math.min(2000, 250 + transientRecoveryCount * 250));
+          emit(Events.ERROR, { reason: d.message || String(d.code), details: 'shaka:' + d.code, fatal: false });
+          return;
+        }
         emit(Events.ERROR, { reason: d.message || String(d.code), details: manifest ? ErrorDetails.MANIFEST_PARSING_ERROR : 'shaka:' + d.code, fatal: fatal || manifest });
       });
       player.addEventListener('adaptation', function () { try { emit('shakaAdaptation', {}); } catch (e) {} });
@@ -261,6 +276,7 @@
 
     self.destroy = function () {
       destroyed = true;
+      if (transientRecoveryTimer) { clearTimeout(transientRecoveryTimer); transientRecoveryTimer = null; }
       var p = player; player = null;
       if (p) { try { p.destroy(); } catch (e) {} }
       handlers = {};
