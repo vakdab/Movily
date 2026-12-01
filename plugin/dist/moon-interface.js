@@ -16089,6 +16089,24 @@
     return /AppleWebKit/i.test(ua) && !/(CriOS|Chrome|Chromium|EdgiOS|FxiOS|OPiOS)/i.test(ua);
   }
 
+  var probeCanvas = null, probeCtx = null;
+  // Returns true when the video frame itself has visible content. Used to tell
+  // "SR output is black because the source is black/unreadable" from "SR works".
+  // Returns null when the frame cannot be sampled (tainted/cross-origin): unknown.
+  function sourceLooksBlack(v) {
+    try {
+      if (!probeCanvas) {
+        probeCanvas = document.createElement('canvas');
+        probeCanvas.width = 16; probeCanvas.height = 9;
+        probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      probeCtx.drawImage(v, 0, 0, 16, 9);
+      var d = probeCtx.getImageData(0, 0, 16, 9).data, sum = 0;
+      for (var i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+      return sum < 16 * 9 * 3 * 2; // average channel < 2/255
+    } catch (e) { return null; }
+  }
+
   function currentVideo() {
     try { if (window.Lampa && Lampa.PlayerVideo) return Lampa.PlayerVideo.video(); } catch (e) {}
     return document.querySelector('.player video');
@@ -16129,12 +16147,13 @@
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'mv-webvsr-canvas';
     this.canvas.style.display = 'none';
+    this.blank = 0;
     this.button = makeButton();
     this.parent = video.parentElement;
     this.lastW = 0; this.lastH = 0;
     if (!this.parent) return;
     if (getComputedStyle(this.parent).position === 'static') this.parent.style.position = 'relative';
-    this.parent.appendChild(this.canvas);
+    document.body.appendChild(this.canvas);
     var player = document.querySelector('.player');
     this.mountButton(player || this.parent);
     this.button.addEventListener('click', function (e) {
@@ -16217,10 +16236,23 @@
     }.bind(this));
   };
 
+  // Keep the canvas exactly on top of the <video> box (the player can move or
+  // resize the video, e.g. 21:9 mode), instead of assuming it fills the parent.
+  Overlay.prototype.syncGeometry = function () {
+    var v = this.video, c = this.canvas, r = v.getBoundingClientRect();
+    c.style.left = r.left + 'px';
+    c.style.top = r.top + 'px';
+    c.style.width = r.width + 'px';
+    c.style.height = r.height + 'px';
+    try { c.style.objectFit = getComputedStyle(v).objectFit || 'contain'; } catch (e) {}
+  };
+
   Overlay.prototype.render = function () {
     var v = this.video, e = this.engine;
     if (!e || this.processing || v.readyState < 2 || !v.videoWidth || !v.videoHeight) return;
     var rect = v.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    this.syncGeometry();
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var inH = Math.min(v.videoHeight, 720);
     var inW = Math.max(2, Math.round(v.videoWidth * inH / v.videoHeight / 2) * 2);
@@ -16239,7 +16271,12 @@
           if (e.error) this.fail('помилка GPU');
           return;
         }
+        // Never cover a visible video with a black canvas: if the source has
+        // picture but SR stays hidden/black, fall back to the plain video.
+        var black = sourceLooksBlack(v);
+        if (black === true) { this.canvas.style.display = 'none'; return; }
         this.canvas.style.display = 'block';
+        this.blank = 0;
       }.bind(this)).catch(function () {
         this.processing = false;
         this.fail('помилка черги GPU');
@@ -16280,7 +16317,7 @@
   function start() {
     var css = document.createElement('style');
     css.id = 'movily-webvsr-style';
-    css.textContent = '.mv-webvsr-button{pointer-events:auto;position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:30;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.16);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 20px rgba(0,0,0,.28);color:#fff;font:800 10px -apple-system,Segoe UI,sans-serif;letter-spacing:.04em;cursor:pointer;opacity:0;transition:opacity .2s,background .2s}.player--panel-visible .mv-webvsr-button,.mv-webvsr-button:focus{opacity:1}.mv-webvsr-button.is-on{background:linear-gradient(180deg,#3a4150,#252a34)}.mv-webvsr-button:disabled{opacity:.28!important;cursor:not-allowed}.mv-webvsr-button.mv-webvsr-inline{position:static;transform:none;z-index:auto;width:4.15em;height:3.2em;min-width:4.15em;flex:0 0 auto;border:0;border-radius:2em;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:1}.mv-webvsr-button.mv-webvsr-inline.is-on{background:rgba(255,255,255,.2)}.mv-webvsr-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;object-fit:contain}';
+    css.textContent = '.mv-webvsr-button{pointer-events:auto;position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:30;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.16);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 20px rgba(0,0,0,.28);color:#fff;font:800 10px -apple-system,Segoe UI,sans-serif;letter-spacing:.04em;cursor:pointer;opacity:0;transition:opacity .2s,background .2s}.player--panel-visible .mv-webvsr-button,.mv-webvsr-button:focus{opacity:1}.mv-webvsr-button.is-on{background:linear-gradient(180deg,#3a4150,#252a34)}.mv-webvsr-button:disabled{opacity:.28!important;cursor:not-allowed}.mv-webvsr-button.mv-webvsr-inline{position:static;transform:none;z-index:auto;width:4.15em;height:3.2em;min-width:4.15em;flex:0 0 auto;border:0;border-radius:2em;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:1}.mv-webvsr-button.mv-webvsr-inline.is-on{background:rgba(255,255,255,.2)}.mv-webvsr-canvas{position:fixed;left:0;top:0;width:0;height:0;z-index:2;pointer-events:none;background:transparent}';
     document.head.appendChild(css);
     try { if (Lampa.Player && Lampa.Player.listener) Lampa.Player.listener.follow('start', function () { setTimeout(addForCurrentPlayer, 200); setTimeout(addForCurrentPlayer, 800); }); } catch (e) {}
     addForCurrentPlayer();
