@@ -10,6 +10,11 @@
   var engine = null;
   var enginePromise = null;
 
+  function isSafari() {
+    var ua = navigator.userAgent || '';
+    return /AppleWebKit/i.test(ua) && !/(CriOS|Chrome|Chromium|EdgiOS|FxiOS|OPiOS)/i.test(ua);
+  }
+
   function currentVideo() {
     try { if (window.Lampa && Lampa.PlayerVideo) return Lampa.PlayerVideo.video(); } catch (e) {}
     return document.querySelector('.player video');
@@ -187,7 +192,8 @@
     v.setAttribute('data-mv-webvsr', '1');
     var o = new Overlay(v);
     overlays.push(o);
-    if (!navigator.gpu || typeof WebGPUSR !== 'function') o.fail('цей браузер не підтримує WebGPU');
+    if (isSafari()) o.fail('WebVSR наразі вимкнено для Safari');
+    else if (!navigator.gpu || typeof WebGPUSR !== 'function') o.fail('цей браузер не підтримує WebGPU');
   }
 
   function prune() {
