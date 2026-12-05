@@ -9,6 +9,8 @@
   var searchCache = {};
   var searchQuery = '';
   var searchRefreshTimer = 0;
+  var searchOrderObserver = null;
+  var searchOrderTimer = 0;
   var SEARCH_TTL = 5 * 60 * 1000;
 
   function setHomeSearchQuery(value) {
@@ -106,6 +108,36 @@
       if (query === searchQuery) deliverSearch(callback, []);
     });
   }
+  function placeSearchBeforeStreamings() {
+    searchOrderTimer = 0;
+    if (searchQuery.length < 2) return;
+    try {
+      var lampa = L();
+      var active = lampa && lampa.Activity && lampa.Activity.active();
+      if (!active || active.component !== 'main') return;
+      var streamTitle = String(window.__movily_streamings_title || 'Стрімінги').trim();
+      var headings = document.querySelectorAll('.items-line__title');
+      var searchRow = null;
+      var streamRow = null;
+      Array.prototype.forEach.call(headings, function (heading) {
+        var title = String(heading.textContent || '').trim();
+        if (title === searchResultsTitle()) searchRow = heading.parentElement && heading.parentElement.parentElement;
+        if (title === streamTitle) streamRow = heading.parentElement && heading.parentElement.parentElement;
+      });
+      if (!searchRow || !streamRow || searchRow === streamRow || searchRow.parentNode !== streamRow.parentNode) return;
+      var sibling = streamRow.nextElementSibling;
+      while (sibling && sibling !== searchRow) sibling = sibling.nextElementSibling;
+      if (sibling === searchRow) searchRow.parentNode.insertBefore(searchRow, streamRow);
+    } catch (e) {}
+  }
+  function observeSearchOrder() {
+    if (searchOrderObserver || !window.MutationObserver || !document.body) return;
+    searchOrderObserver = new MutationObserver(function () {
+      if (searchQuery.length < 2 || searchOrderTimer) return;
+      searchOrderTimer = setTimeout(placeSearchBeforeStreamings, 80);
+    });
+    searchOrderObserver.observe(document.body, { childList: true, subtree: true });
+  }
   function moreTitle() {
     var lang = language();
     return lang === 'ru' || lang === 'be' ? 'Ещё' : lang === 'en' ? 'More' : 'Ще';
@@ -200,10 +232,10 @@
       }
     });
     var rows = [
-      { kind: 'movies', type: 'movie', index: 2, url: 'trending/movie/week', more: { url: 'movie' }, uk: 'Фільми', ru: 'Фильмы', en: 'Movies' },
-      { kind: 'series', type: 'tv', index: 3, url: 'trending/tv/week', more: { url: 'tv' }, uk: 'Серіали', ru: 'Сериалы', en: 'TV Series' },
-      { kind: 'cartoons', type: 'movie', index: 4, url: 'discover/movie?with_genres=16&sort_by=popularity.desc', more: { url: 'movie', genres: 16 }, uk: 'Мультфільми', ru: 'Мультфильмы', en: 'Cartoons' },
-      { kind: 'anime', type: 'tv', index: 5, url: 'discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc', more: { url: 'anime' }, uk: 'Аніме', ru: 'Аниме', en: 'Anime' }
+      { kind: 'movies', type: 'movie', index: 3, url: 'trending/movie/week', more: { url: 'movie' }, uk: 'Фільми', ru: 'Фильмы', en: 'Movies' },
+      { kind: 'series', type: 'tv', index: 4, url: 'trending/tv/week', more: { url: 'tv' }, uk: 'Серіали', ru: 'Сериалы', en: 'TV Series' },
+      { kind: 'cartoons', type: 'movie', index: 5, url: 'discover/movie?with_genres=16&sort_by=popularity.desc', more: { url: 'movie', genres: 16 }, uk: 'Мультфільми', ru: 'Мультфильмы', en: 'Cartoons' },
+      { kind: 'anime', type: 'tv', index: 6, url: 'discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc', more: { url: 'anime' }, uk: 'Аніме', ru: 'Аниме', en: 'Anime' }
     ];
     rows.forEach(function (row) {
       lampa.ContentRows.add({
@@ -284,6 +316,7 @@
   }
   function setup() {
     if (!addRows()) return false;
+    observeSearchOrder();
     /* Keep Lampa's original Home categories. Movily's dedicated rows are added
        alongside them instead of replacing the native catalog. */
     return true;
