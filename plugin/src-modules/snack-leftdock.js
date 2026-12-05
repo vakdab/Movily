@@ -6081,6 +6081,8 @@
 
     function buildLeftdock() {
       if (!document.body) return null;
+      /* Movily header is on: its own header replaces the floating left dock, nothing to build */
+      try { if (document.documentElement.classList.contains('movily-shell')) return null; } catch (e) {}
       var dock = qs('.agnative-leftdock');
       if (!dock) {
         dock = document.createElement('div');
