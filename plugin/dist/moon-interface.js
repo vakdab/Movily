@@ -16106,10 +16106,24 @@
     var css = CSS.split('LOGO_DATA').join(LOGO);
     root.innerHTML =
       '<style>' + css + '\n' +
-      ':host{all:initial}' +
+      ':host{all:initial;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}' +
       '*{-webkit-tap-highlight-color:transparent}' +
       'header{position:relative;padding-top:env(safe-area-inset-top,0px)}' +
-      '#lists{padding:2px 15px 8px}' +
+      '.top{padding:5px 10px 1px!important}' +
+      '.brand{gap:5px!important;font-size:14px!important}' +
+      '.logo{width:17px!important;height:17px!important}' +
+      '.actions{gap:7px!important}' +
+      '.actions .ico{width:24px!important;height:24px!important}' +
+      '.actions .ico svg{width:13px!important;height:13px!important}' +
+      '.navtoggle{width:35px!important;height:13px!important;margin-bottom:4px!important;border-radius:7px!important}' +
+      '.navtoggle svg{width:12px!important;height:12px!important}' +
+      '#lists{gap:8px!important;padding:1px 10px 5px!important}' +
+      '.l-icons{gap:13px!important}' +
+      '.l-btn{gap:3px!important;font-size:7.3px!important}' +
+      '.l-btn span.c{width:28px!important;height:28px!important}' +
+      '.l-btn svg{width:13px!important;height:13px!important}' +
+      '.l-filter{max-width:200px!important;gap:4px!important}' +
+      '.l-filter button{padding:3px 7px!important;font-size:8.3px!important}' +
       '#toast{z-index:950}' +
       '</style>' +
       HEADER.replace('</header>', LISTS + '</header>') +
@@ -16135,10 +16149,16 @@
     if (!hdr) return;
     cachedH = hdr.offsetHeight;
     hdr.style.setProperty('--hbar', hbar.offsetHeight + 'px');
-    /* Reserve the actual menu height while it is open so posters stay below
-       the panel; use only the compact bar height after the menu is closed. */
+    /* Keep the page below every visible part of the compact header. The list
+       buttons and filters remain visible when the main menu is collapsed. */
     var navwrap = root && root.getElementById('navwrap');
-    setTop(navwrap && !navwrap.classList.contains('closed') ? cachedH : hbar.offsetHeight);
+    if (navwrap && navwrap.classList.contains('closed')) {
+      var toggle = root.getElementById('navtoggle');
+      var toggleStyle = toggle ? getComputedStyle(toggle) : null;
+      var toggleSpace = toggle ? toggle.offsetHeight + parseFloat(toggleStyle.marginTop || 0) + parseFloat(toggleStyle.marginBottom || 0) : 0;
+      var safeTop = parseFloat(getComputedStyle(hdr).paddingTop) || 0;
+      setTop(safeTop + hbar.offsetHeight + toggleSpace + (lists ? lists.offsetHeight : 0));
+    } else setTop(cachedH);
   }
 
   var STYLE_ID = 'movily-shell-page-css';
