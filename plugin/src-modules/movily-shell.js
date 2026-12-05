@@ -104,9 +104,10 @@
     if (!hdr) return;
     cachedH = hdr.offsetHeight;
     hdr.style.setProperty('--hbar', hbar.offsetHeight + 'px');
-    /* The category menu is an overlay. Reserve only the compact top bar so the
-       large menu cannot leave a black block below it while the page scrolls. */
-    setTop(hbar.offsetHeight);
+    /* Reserve the actual menu height while it is open so posters stay below
+       the panel; use only the compact bar height after the menu is closed. */
+    var navwrap = root && root.getElementById('navwrap');
+    setTop(navwrap && !navwrap.classList.contains('closed') ? cachedH : hbar.offsetHeight);
   }
 
   var STYLE_ID = 'movily-shell-page-css';
@@ -437,9 +438,11 @@
       var y = pendingY; pendingY = null;
       if (y === null) return;
       var d = y - lastY, hide = hdr.classList.contains('hide');
-      if (y <= 10) { if (hide) { hdr.classList.remove('hide'); setTop(hbar.offsetHeight); } }
-      else if (d > 8) { if (!hide) { hdr.classList.add('hide'); setTop(0); } }
-      else if (d < -8) { if (hide) { hdr.classList.remove('hide'); setTop(hbar.offsetHeight); } }
+      /* Scrolling only animates the header transform. Do not change page
+         padding here: that forces a layout during the gesture on iOS. */
+      if (y <= 10) { if (hide) hdr.classList.remove('hide'); }
+      else if (d > 8) { if (!hide) hdr.classList.add('hide'); }
+      else if (d < -8) { if (hide) hdr.classList.remove('hide'); }
       if (Math.abs(d) > 8 || y <= 10) lastY = y;
     }
     function onScroll(el) {
