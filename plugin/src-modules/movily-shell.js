@@ -78,21 +78,21 @@
       ':host{all:initial;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}' +
       '*{-webkit-tap-highlight-color:transparent}' +
       'header{position:relative;padding-top:env(safe-area-inset-top,0px)}' +
-      '.top{padding:5px 10px 1px!important}' +
-      '.brand{gap:5px!important;font-size:14px!important}' +
-      '.logo{width:17px!important;height:17px!important}' +
-      '.actions{gap:7px!important}' +
-      '.actions .ico{width:24px!important;height:24px!important}' +
-      '.actions .ico svg{width:13px!important;height:13px!important}' +
-      '.navtoggle{width:35px!important;height:13px!important;margin-bottom:4px!important;border-radius:7px!important}' +
-      '.navtoggle svg{width:12px!important;height:12px!important}' +
-      '#lists{gap:8px!important;padding:1px 10px 5px!important}' +
-      '.l-icons{gap:13px!important}' +
-      '.l-btn{gap:3px!important;font-size:7.3px!important}' +
-      '.l-btn span.c{width:28px!important;height:28px!important}' +
-      '.l-btn svg{width:13px!important;height:13px!important}' +
-      '.l-filter{max-width:200px!important;gap:4px!important}' +
-      '.l-filter button{padding:3px 7px!important;font-size:8.3px!important}' +
+      '.top{padding:7px 15px 1px!important}' +
+      '.brand{gap:7px!important;font-size:21px!important}' +
+      '.logo{width:26px!important;height:26px!important}' +
+      '.actions{gap:12px!important}' +
+      '.actions .ico{width:28px!important;height:28px!important}' +
+      '.actions .ico svg{width:20px!important;height:20px!important}' +
+      '.navtoggle{width:52px!important;height:20px!important;margin-bottom:6px!important;border-radius:10px!important}' +
+      '.navtoggle svg{width:16px!important;height:16px!important}' +
+      '#lists{gap:12px!important;padding:2px 15px 8px!important}' +
+      '.l-icons{gap:20px!important}' +
+      '.l-btn{gap:5px!important;font-size:11px!important}' +
+      '.l-btn span.c{width:42px!important;height:42px!important}' +
+      '.l-btn svg{width:20px!important;height:20px!important}' +
+      '.l-filter{max-width:300px!important;gap:6px!important}' +
+      '.l-filter button{padding:5px 10px!important;font-size:12.5px!important}' +
       '#toast{z-index:950}' +
       '</style>' +
       HEADER.replace('</header>', LISTS + '</header>') +
