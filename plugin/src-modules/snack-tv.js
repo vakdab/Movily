@@ -243,7 +243,16 @@
   // (w500 is not in TMDB's list for backdrops and stills, but served for them: Lampa takes it for its
   // «collection» cards. Without it a TV's 410 px wide card took w780: 2.4× the pixels to decode and to keep)
   var TMDB_W = { poster: [154, 185, 342, 500, 780], backdrop: [300, 500, 780, 1280], still: [185, 300, 500, 780], logo: [92, 154, 185, 300, 500] };
+  // The poster selector in Interface is explicit. Keep it authoritative for
+  // every portrait asset, while backdrops and stills stay responsive.
+  function movilyPosterSize() {
+    try {
+      var value = Lampa.Storage.get('appletv_agnative_poster_quality', 'w500') || 'w500';
+      return ['w185', 'w342', 'w500', 'w780', 'original'].indexOf(value) >= 0 ? value : 'w500';
+    } catch (e) { return 'w500'; }
+  }
   function tmdbSize(kind, cssW) {
+    if (kind === 'poster') return movilyPosterSize();
     var q = opt(K.img), list = TMDB_W[kind] || TMDB_W.poster;
     var need = (cssW || 0) * (window.devicePixelRatio || 1) * (q === 'eco' ? 0.75 : q === 'max' ? 1.5 : 1) * 0.9;
     for (var i = 0; i < list.length; i++) if (list[i] >= need) return 'w' + list[i];
