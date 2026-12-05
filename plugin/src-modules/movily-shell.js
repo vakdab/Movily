@@ -104,9 +104,9 @@
     if (!hdr) return;
     cachedH = hdr.offsetHeight;
     hdr.style.setProperty('--hbar', hbar.offsetHeight + 'px');
-    /* Keep the page offset stable while the header animates. Changing padding-top
-       during a native scroll moves the scroll container under the user's finger. */
-    setTop(cachedH);
+    /* The category menu is an overlay. Reserve only the compact top bar so the
+       large menu cannot leave a black block below it while the page scrolls. */
+    setTop(hbar.offsetHeight);
   }
 
   var STYLE_ID = 'movily-shell-page-css';
@@ -429,27 +429,8 @@
     /* the filter button next to the menu: Lampa's filter screen */
     var nf = root.getElementById('navfilter');
     nf.addEventListener('click', function () { nf.setAttribute('aria-pressed', 'false'); go('filter'); });
-    /* hide the bars while scrolling down, like the mock-up (one frame at a time, no layout reads) */
-    var lastY = 0, pendingY = null, raf = 0;
-    function applyScroll() {
-      raf = 0;
-      var y = pendingY; pendingY = null;
-      if (y === null) return;
-      var d = y - lastY, hide = hdr.classList.contains('hide');
-      if (y <= 10) { if (hide) hdr.classList.remove('hide'); }
-      else if (d > 8) { if (!hide) hdr.classList.add('hide'); }
-      else if (d < -8) { if (hide) hdr.classList.remove('hide'); }
-      if (Math.abs(d) > 8 || y <= 10) lastY = y;
-    }
-    function onScroll(el) {
-      pendingY = Math.max(0, el.scrollTop || 0);
-      if (!raf) raf = requestAnimationFrame(applyScroll);
-    }
-    document.addEventListener('scroll', function (e) {
-      var t = e.target;
-      if (t && t.classList && t.classList.contains('scroll') && !t.classList.contains('scroll--horizontal') && t.closest('.activity--active')) onScroll(t);
-      else if (t === document) onScroll(document.scrollingElement || document.documentElement);
-    }, { passive: true, capture: true });
+    /* Do not mutate header state from scroll events. On iOS that races with the
+       native scroller and makes the menu flash in/out under the user's finger. */
     /* the collapsible menu */
     var wrap = root.getElementById('navwrap'), tg = root.getElementById('navtoggle');
     function setClosed(closed, save) {
