@@ -47,6 +47,7 @@
     LOGO_SIZE_ATTR: 'data-agnative-logo-size',
     CACHE_SIZE_KEY: 'appletv_agnative_cache_size',
     POSTER_QUALITY_KEY: 'appletv_agnative_poster_quality',
+    BACKDROP_QUALITY_KEY: 'appletv_agnative_backdrop_quality',
     PERF_ATTR: 'data-agnative-perf',
     FLEX_GAP_ATTR: 'data-agnative-flex-gap',
     OVERLAY_ALIGN_KEY: 'appletv_agnative_overlay_align',
@@ -1213,6 +1214,13 @@
     }
 
     function getBackdropQuality() {
+      try {
+        if (window.Lampa && Lampa.Storage) {
+          var selected = Lampa.Storage.get(BACKDROP_QUALITY_KEY, '') || '';
+          var valid = ['w300', 'w500', 'w780', 'w1280', 'original'];
+          if (valid.indexOf(selected) > -1) return selected;
+        }
+      } catch (e) { }
       var q = getPosterQuality();
       if (q === 'w185' || q === 'w342') return 'w300';
       if (q === 'w500') return 'w780';
@@ -1684,6 +1692,7 @@
         Lampa.Storage.set(PERF_MODE_KEY, 'auto');
         Lampa.Storage.set(LOGO_SIZE_KEY, 'md');
         Lampa.Storage.set(POSTER_QUALITY_KEY, 'w500');
+        Lampa.Storage.set(BACKDROP_QUALITY_KEY, 'w780');
         Lampa.Storage.set(OVERLAY_ALIGN_KEY, 'start');
         Lampa.Storage.set(CARD_IMAGE_MODE_KEY, 'backdrop');
         Lampa.Storage.set(LOGO_TITLE_KEY, 'false');

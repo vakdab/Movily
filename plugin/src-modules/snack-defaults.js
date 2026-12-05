@@ -58,6 +58,7 @@
     appletv_agnative_logo_title_fallback: 'false',
     appletv_agnative_logo_size: 'md',
     appletv_agnative_poster_quality: 'w500',
+    appletv_agnative_backdrop_quality: 'w780',
     appletv_agnative_font_size: 'md',
     appletv_agnative_category_size: 'md',
     appletv_agnative_clock_seconds: 'off',

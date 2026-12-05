@@ -251,8 +251,15 @@
       return ['w185', 'w342', 'w500', 'w780', 'original'].indexOf(value) >= 0 ? value : 'w500';
     } catch (e) { return 'w500'; }
   }
+  function movilyBackdropSize() {
+    try {
+      var value = Lampa.Storage.get('appletv_agnative_backdrop_quality', 'w780') || 'w780';
+      return ['w300', 'w500', 'w780', 'w1280', 'original'].indexOf(value) >= 0 ? value : 'w780';
+    } catch (e) { return 'w780'; }
+  }
   function tmdbSize(kind, cssW) {
     if (kind === 'poster') return movilyPosterSize();
+    if (kind === 'backdrop') return movilyBackdropSize();
     var q = opt(K.img), list = TMDB_W[kind] || TMDB_W.poster;
     var need = (cssW || 0) * (window.devicePixelRatio || 1) * (q === 'eco' ? 0.75 : q === 'max' ? 1.5 : 1) * 0.9;
     for (var i = 0; i < list.length; i++) if (list[i] >= need) return 'w' + list[i];

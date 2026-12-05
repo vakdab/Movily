@@ -1072,6 +1072,7 @@
     appletv_agnative_logo_title_fallback: 'false',
     appletv_agnative_logo_size: 'md',
     appletv_agnative_poster_quality: 'w500',
+    appletv_agnative_backdrop_quality: 'w780',
     appletv_agnative_font_size: 'md',
     appletv_agnative_category_size: 'md',
     appletv_agnative_clock_seconds: 'off',
@@ -1376,8 +1377,15 @@
       return ['w185', 'w342', 'w500', 'w780', 'original'].indexOf(value) >= 0 ? value : 'w500';
     } catch (e) { return 'w500'; }
   }
+  function movilyBackdropSize() {
+    try {
+      var value = Lampa.Storage.get('appletv_agnative_backdrop_quality', 'w780') || 'w780';
+      return ['w300', 'w500', 'w780', 'w1280', 'original'].indexOf(value) >= 0 ? value : 'w780';
+    } catch (e) { return 'w780'; }
+  }
   function tmdbSize(kind, cssW) {
     if (kind === 'poster') return movilyPosterSize();
+    if (kind === 'backdrop') return movilyBackdropSize();
     var q = opt(K.img), list = TMDB_W[kind] || TMDB_W.poster;
     var need = (cssW || 0) * (window.devicePixelRatio || 1) * (q === 'eco' ? 0.75 : q === 'max' ? 1.5 : 1) * 0.9;
     for (var i = 0; i < list.length; i++) if (list[i] >= need) return 'w' + list[i];
@@ -5049,6 +5057,7 @@
     LOGO_SIZE_ATTR: 'data-agnative-logo-size',
     CACHE_SIZE_KEY: 'appletv_agnative_cache_size',
     POSTER_QUALITY_KEY: 'appletv_agnative_poster_quality',
+    BACKDROP_QUALITY_KEY: 'appletv_agnative_backdrop_quality',
     PERF_ATTR: 'data-agnative-perf',
     FLEX_GAP_ATTR: 'data-agnative-flex-gap',
     OVERLAY_ALIGN_KEY: 'appletv_agnative_overlay_align',
@@ -6215,6 +6224,13 @@
     }
 
     function getBackdropQuality() {
+      try {
+        if (window.Lampa && Lampa.Storage) {
+          var selected = Lampa.Storage.get(BACKDROP_QUALITY_KEY, '') || '';
+          var valid = ['w300', 'w500', 'w780', 'w1280', 'original'];
+          if (valid.indexOf(selected) > -1) return selected;
+        }
+      } catch (e) { }
       var q = getPosterQuality();
       if (q === 'w185' || q === 'w342') return 'w300';
       if (q === 'w500') return 'w780';
@@ -6686,6 +6702,7 @@
         Lampa.Storage.set(PERF_MODE_KEY, 'auto');
         Lampa.Storage.set(LOGO_SIZE_KEY, 'md');
         Lampa.Storage.set(POSTER_QUALITY_KEY, 'w500');
+        Lampa.Storage.set(BACKDROP_QUALITY_KEY, 'w780');
         Lampa.Storage.set(OVERLAY_ALIGN_KEY, 'start');
         Lampa.Storage.set(CARD_IMAGE_MODE_KEY, 'backdrop');
         Lampa.Storage.set(LOGO_TITLE_KEY, 'false');
@@ -12333,6 +12350,7 @@
     logoTitle: 'appletv_agnative_logo_title_fallback',
     logoSize: 'appletv_agnative_logo_size',
     poster: 'appletv_agnative_poster_quality',
+    backdropQuality: 'appletv_agnative_backdrop_quality',
     hero: 'appletv_agnative_hero_quality'
   };
 
@@ -12366,6 +12384,8 @@
       backdropSetting: uk ? 'Фон картки' : ru ? 'Фон карточки' : 'Card backdrop',
       quality: uk ? 'Якість постерів' : ru ? 'Качество постеров' : 'Poster quality',
       qualityDesc: uk ? 'Роздільна здатність постерів з TMDB. Зміна перебудовує картки.' : ru ? 'Разрешение постеров с TMDB. Изменение перестраивает карточки.' : 'TMDB poster resolution. Changing it rebuilds the cards.',
+      horizontalQuality: uk ? 'Якість горизонтальних постерів' : ru ? 'Качество горизонтальных постеров' : 'Horizontal poster quality',
+      horizontalQualityDesc: uk ? 'Роздільна здатність широких зображень карток з TMDB.' : ru ? 'Разрешение широких изображений карточек с TMDB.' : 'TMDB resolution for wide card images.',
       overlay: uk ? 'Вирівнювання тексту на постері' : ru ? 'Выравнивание текста на постере' : 'Poster text alignment',
       start: uk ? 'Зліва' : ru ? 'Слева' : 'Start', center: uk ? 'По центру' : ru ? 'По центру' : 'Center', end: uk ? 'Справа' : ru ? 'Справа' : 'End',
       badges: uk ? 'Бейджі на картках' : ru ? 'Бейджи на карточках' : 'Card badges',
@@ -12416,6 +12436,7 @@
     addSetting(KEYS.logoTitle, {}, t.logoTitle, '', 'false', refresh, 'trigger');
     addSetting(KEYS.logoSize, { xs: t.tiny, sm: t.small, md: t.normal, lg: t.large, xl: t.original }, t.logoSize, '', 'md', refresh);
     addSetting(KEYS.poster, { w185: t.tiny, w342: t.small, w500: t.normal, w780: t.large, original: t.original }, t.quality, t.qualityDesc, 'w500', refresh);
+    addSetting(KEYS.backdropQuality, { w300: t.tiny, w500: t.small, w780: t.normal, w1280: t.large, original: t.original }, t.horizontalQuality, t.horizontalQualityDesc, 'w780', refresh);
     addSetting(KEYS.hero, { w780: t.normal, w1280: t.large, original: t.original }, t.heroQuality, t.heroDesc, 'w1280', refresh);
     return true;
   }

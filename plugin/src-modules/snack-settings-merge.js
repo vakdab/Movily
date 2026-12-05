@@ -17,6 +17,7 @@
     logoTitle: 'appletv_agnative_logo_title_fallback',
     logoSize: 'appletv_agnative_logo_size',
     poster: 'appletv_agnative_poster_quality',
+    backdropQuality: 'appletv_agnative_backdrop_quality',
     hero: 'appletv_agnative_hero_quality'
   };
 
@@ -50,6 +51,8 @@
       backdropSetting: uk ? 'Фон картки' : ru ? 'Фон карточки' : 'Card backdrop',
       quality: uk ? 'Якість постерів' : ru ? 'Качество постеров' : 'Poster quality',
       qualityDesc: uk ? 'Роздільна здатність постерів з TMDB. Зміна перебудовує картки.' : ru ? 'Разрешение постеров с TMDB. Изменение перестраивает карточки.' : 'TMDB poster resolution. Changing it rebuilds the cards.',
+      horizontalQuality: uk ? 'Якість горизонтальних постерів' : ru ? 'Качество горизонтальных постеров' : 'Horizontal poster quality',
+      horizontalQualityDesc: uk ? 'Роздільна здатність широких зображень карток з TMDB.' : ru ? 'Разрешение широких изображений карточек с TMDB.' : 'TMDB resolution for wide card images.',
       overlay: uk ? 'Вирівнювання тексту на постері' : ru ? 'Выравнивание текста на постере' : 'Poster text alignment',
       start: uk ? 'Зліва' : ru ? 'Слева' : 'Start', center: uk ? 'По центру' : ru ? 'По центру' : 'Center', end: uk ? 'Справа' : ru ? 'Справа' : 'End',
       badges: uk ? 'Бейджі на картках' : ru ? 'Бейджи на карточках' : 'Card badges',
@@ -100,6 +103,7 @@
     addSetting(KEYS.logoTitle, {}, t.logoTitle, '', 'false', refresh, 'trigger');
     addSetting(KEYS.logoSize, { xs: t.tiny, sm: t.small, md: t.normal, lg: t.large, xl: t.original }, t.logoSize, '', 'md', refresh);
     addSetting(KEYS.poster, { w185: t.tiny, w342: t.small, w500: t.normal, w780: t.large, original: t.original }, t.quality, t.qualityDesc, 'w500', refresh);
+    addSetting(KEYS.backdropQuality, { w300: t.tiny, w500: t.small, w780: t.normal, w1280: t.large, original: t.original }, t.horizontalQuality, t.horizontalQualityDesc, 'w780', refresh);
     addSetting(KEYS.hero, { w780: t.normal, w1280: t.large, original: t.original }, t.heroQuality, t.heroDesc, 'w1280', refresh);
     return true;
   }
