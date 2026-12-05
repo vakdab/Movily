@@ -13303,6 +13303,26 @@
 
   var cache = {};
   var TTL = 20 * 60 * 1000;
+  var searchCache = {};
+  var searchQuery = '';
+  var searchRefreshTimer = 0;
+  var SEARCH_TTL = 5 * 60 * 1000;
+
+  function setHomeSearchQuery(value) {
+    var query = String(value || '').replace(/\s+/g, ' ').trim();
+    if (query.length < 2) query = '';
+    if (query === searchQuery) return;
+    searchQuery = query;
+    clearTimeout(searchRefreshTimer);
+    searchRefreshTimer = setTimeout(function () {
+      try {
+        var lampa = L();
+        var active = lampa && lampa.Activity && lampa.Activity.active();
+        if (active && active.component === 'main' && active.activity && typeof active.activity.refresh === 'function') active.activity.refresh();
+      } catch (e) {}
+    }, 300);
+  }
+  window.__movilySetHomeSearchQuery = setHomeSearchQuery;
 
   function L() { return window.Lampa; }
   function language() {
@@ -13357,6 +13377,31 @@
       }
     };
     return data;
+  }
+  function searchResultsTitle() {
+    var lang = language();
+    return lang === 'ru' || lang === 'be' ? 'Результаты поиска' : lang === 'en' ? 'Search results' : 'Результати пошуку';
+  }
+  function deliverSearch(callback, items) {
+    var results = (items || []).filter(function (item) {
+      return item && item.id && !item.adult && item.poster_path && (item.media_type === 'movie' || item.media_type === 'tv');
+    }).slice(0, 20).map(function (item) {
+      return card(item, item.media_type === 'tv' ? 'tv' : 'movie');
+    });
+    callback({ title: searchResultsTitle(), results: results, params: { items: { view: 15, mapping: 'line' } } });
+  }
+  function loadSearch(query, callback) {
+    var key = tmdbLanguage() + ':' + query.toLowerCase();
+    var saved = searchCache[key];
+    if (saved && Date.now() - saved.time < SEARCH_TTL) return deliverSearch(callback, saved.items);
+    request('search/multi?query=' + encodeURIComponent(query) + '&include_adult=false&page=1', function (json) {
+      var items = json && Array.isArray(json.results) ? json.results : [];
+      searchCache[key] = { time: Date.now(), items: items };
+      if (query !== searchQuery) return;
+      deliverSearch(callback, items);
+    }, function () {
+      if (query === searchQuery) deliverSearch(callback, []);
+    });
   }
   function moreTitle() {
     var lang = language();
@@ -13417,6 +13462,7 @@
   }
   var rowsRegistered = false;
   var homeRows = {
+    movily_home_search_results: true,
     movily_streamings_row: true,
     movily_home_movies: true,
     movily_home_series: true,
@@ -13439,6 +13485,17 @@
     var lampa = L();
     if (!lampa || !lampa.ContentRows || !lampa.ContentRows.add || !lampa.TMDB || !lampa.Reguest) return false;
     if (rowsRegistered) return true;
+    lampa.ContentRows.add({
+      name: 'movily_home_search_results',
+      title: searchResultsTitle(),
+      index: 0,
+      screen: ['main'],
+      call: function () {
+        if (searchQuery.length < 2) return undefined;
+        var query = searchQuery;
+        return function (callback) { loadSearch(query, callback); };
+      }
+    });
     var rows = [
       { kind: 'movies', type: 'movie', index: 2, url: 'trending/movie/week', more: { url: 'movie' }, uk: 'Фільми', ru: 'Фильмы', en: 'Movies' },
       { kind: 'series', type: 'tv', index: 3, url: 'trending/tv/week', more: { url: 'tv' }, uk: 'Серіали', ru: 'Сериалы', en: 'TV Series' },
@@ -16491,14 +16548,12 @@
         applyFilter();
       });
     });
-    /* search: Lampa's own search */
+    /* search: live results on the Home screen */
     var inp = root.querySelector('.search input');
-    function doSearch() {
-      var q = inp.value.trim();
-      try { Lampa.Search.open(q ? { input: q } : {}); } catch (e) {}
-    }
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); inp.blur(); } });
-    inp.addEventListener('focus', function () { /* the field only collects text: Lampa's search screen opens on Enter */ });
+    inp.addEventListener('input', function () {
+      try { if (typeof window.__movilySetHomeSearchQuery === 'function') window.__movilySetHomeSearchQuery(inp.value); } catch (e) {}
+    });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
     root.querySelector('.search').addEventListener('click', function () { inp.focus(); });
     /* the gear: Lampa's settings */
     var gear = root.getElementById('gear');

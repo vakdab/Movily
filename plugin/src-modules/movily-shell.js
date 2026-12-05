@@ -460,14 +460,12 @@
         applyFilter();
       });
     });
-    /* search: Lampa's own search */
+    /* search: live results on the Home screen */
     var inp = root.querySelector('.search input');
-    function doSearch() {
-      var q = inp.value.trim();
-      try { Lampa.Search.open(q ? { input: q } : {}); } catch (e) {}
-    }
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); inp.blur(); } });
-    inp.addEventListener('focus', function () { /* the field only collects text: Lampa's search screen opens on Enter */ });
+    inp.addEventListener('input', function () {
+      try { if (typeof window.__movilySetHomeSearchQuery === 'function') window.__movilySetHomeSearchQuery(inp.value); } catch (e) {}
+    });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
     root.querySelector('.search').addEventListener('click', function () { inp.focus(); });
     /* the gear: Lampa's settings */
     var gear = root.getElementById('gear');
