@@ -16124,9 +16124,14 @@
       '.l-btn svg{width:20px!important;height:20px!important}' +
       '.l-filter{max-width:300px!important;gap:6px!important}' +
       '.l-filter button{padding:5px 10px!important;font-size:12.5px!important}' +
+      '.card-back{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:14px;z-index:2147482001;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 15px 0 12px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(28,28,30,.82);color:#fff;font:inherit;font-size:14px;font-weight:600;line-height:1;box-shadow:0 3px 14px rgba(0,0,0,.24);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}' +
+      '.card-back svg{width:18px;height:18px;flex:none}' +
+      'header.card-mode{height:0!important;padding:0!important;overflow:visible!important;background:transparent!important;pointer-events:none}' +
+      'header.card-mode>*:not(.card-back){display:none!important}' +
+      'header.card-mode .card-back{display:inline-flex}' +
       '#toast{z-index:950}' +
       '</style>' +
-      HEADER.replace('</header>', LISTS + '</header>') +
+      HEADER.replace('</header>', LISTS + '<button class="card-back" id="card-back" type="button" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Назад</span></button></header>') +
       AUTH;
     /* the sign-in window covers the whole screen, not only the header's box */
     document.body.appendChild(host);
@@ -16147,6 +16152,7 @@
   }
   function measure() {
     if (!hdr) return;
+    if (hdr.classList.contains('card-mode')) { setTop(0); return; }
     cachedH = hdr.offsetHeight;
     hdr.style.setProperty('--hbar', hbar.offsetHeight + 'px');
     /* Keep the page below every visible part of the compact header. The list
@@ -16169,8 +16175,10 @@
     st.textContent = [
       'html.movily-shell .head,html.movily-shell .head__menu-icon,html.movily-shell #snack-header-dock,html.movily-shell .snack-hbtn,html.movily-shell .navigation-bar,html.movily-shell .agnative-leftdock,html.movily-shell .agnative-topnav-shell,html.movily-shell .agnative-topnav-rightdock{display:none!important}',
       'html.movily-shell .wrap__content{padding-top:var(--movily-top,0px)!important;transition:none!important}',
+      'html.movily-shell.movily-card-page .wrap__content,html.movily-shell.movily-card-page body.stv-float-head .wrap__content{padding-top:0!important}',
       'html.movily-shell .activity .scroll:not(.scroll--horizontal) > .scroll__content{padding-top:0!important}',
-      'html.movily-shell body.stv-float-head .wrap__content{padding-top:var(--movily-top,0px)!important}'
+      'html.movily-shell body.stv-float-head .wrap__content{padding-top:var(--movily-top,0px)!important}',
+      'html.movily-shell.movily-card-page body.stv-float-head .wrap__content{padding-top:0!important}'
     ].join('\n');
   }
 
@@ -16178,7 +16186,10 @@
     var yes = on();
     document.documentElement.classList.toggle('movily-shell', yes);
     if (yes) { build(); host.style.display = ''; pageCss(); measure(); syncActive(); syncUser(); dropOld(); setTimeout(dropOld, 800); setTimeout(dropOld, 2500); }
-    else if (host) host.style.display = 'none';
+    else {
+      document.documentElement.classList.remove('movily-card-page');
+      if (host) host.style.display = 'none';
+    }
     try { if (window.Lampa && Lampa.Layer && Lampa.Layer.update) Lampa.Layer.update(); } catch (e) {}
   }
 
@@ -16202,8 +16213,20 @@
     } catch (e) {}
     return '';
   }
+  function isCardPage() {
+    try {
+      var a = Lampa.Activity.active();
+      return !!a && a.component === 'full';
+    } catch (e) { return false; }
+  }
   function syncActive() {
     if (!root) return;
+    var cardPage = isCardPage();
+    if (hdr) {
+      hdr.classList.toggle('card-mode', cardPage);
+      if (cardPage) hdr.classList.remove('hide');
+    }
+    document.documentElement.classList.toggle('movily-card-page', cardPage && on());
     var act = currentAction();
     root.querySelectorAll('#nav a').forEach(function (a) {
       a.classList.toggle('active', NAV[a.textContent.trim()] === act);
@@ -16429,6 +16452,12 @@
 
   /* ---------- wiring ---------- */
   function wire() {
+    root.getElementById('card-back').addEventListener('click', function () {
+      try {
+        if (Lampa.Activity && typeof Lampa.Activity.backward === 'function') Lampa.Activity.backward();
+        else history.back();
+      } catch (e) { try { history.back(); } catch (ignore) {} }
+    });
     /* navigation pills */
     root.querySelectorAll('#nav a').forEach(function (a) {
       a.addEventListener('click', function (e) {
@@ -16488,6 +16517,7 @@
       raf = 0;
       var y = pendingY; pendingY = null;
       if (y === null) return;
+      if (hdr.classList.contains('card-mode')) { hdr.classList.remove('hide'); lastY = y; return; }
       var d = y - lastY, hide = hdr.classList.contains('hide');
       /* Scrolling only animates the header transform. Do not change page
          padding here: that forces a layout during the gesture on iOS. */
