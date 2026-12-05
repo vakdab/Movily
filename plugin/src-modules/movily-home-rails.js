@@ -227,7 +227,9 @@
   }
   function setup() {
     if (!addRows()) return false;
-    return filterHome();
+    /* Keep Lampa's original Home categories. Movily's dedicated rows are added
+       alongside them instead of replacing the native catalog. */
+    return true;
   }
   function start() {
     if (setup()) return;

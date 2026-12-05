@@ -12305,17 +12305,60 @@
 
 
 /* ===== snack-settings-merge ===== */
-/* Hide the old Snack TV and AppleTV AgNative settings groups from Settings.
-   Their UI options are no longer merged into Interface, while the theme modules and saved values remain intact. */
+/* Keep legacy theme folders hidden, but expose the shared TMDB poster quality
+   control in Lampa's visible «Interface» settings. */
 (function () {
   'use strict';
   if (window.__movily_hide_legacy_settings) return;
   window.__movily_hide_legacy_settings = true;
 
   var NAMES = ['закусь tv', 'zakus tv', 'snack tv', 'agnative', 'appletv agnative', 'apple tv agnative'];
+  var POSTER_KEY = 'appletv_agnative_poster_quality';
 
   function lc(text) {
     return String(text || '').replace(/<[^>]*>/g, '').trim().toLowerCase();
+  }
+
+  function lang() {
+    try { return String(Lampa.Storage.get('language', 'uk') || 'uk').toLowerCase(); } catch (e) { return 'uk'; }
+  }
+
+  function labels() {
+    var l = lang();
+    if (l === 'ru' || l === 'be') return {
+      title: 'Качество постеров',
+      description: 'Разрешение изображений постеров с TMDB',
+      values: { w185: 'Очень маленькое', w342: 'Маленькое', w500: 'Обычное', w780: 'Большое', original: 'Оригинал' }
+    };
+    if (l === 'en') return {
+      title: 'Poster quality',
+      description: 'Resolution of poster images from TMDB',
+      values: { w185: 'Very small', w342: 'Small', w500: 'Standard', w780: 'Large', original: 'Original' }
+    };
+    return {
+      title: 'Якість постерів',
+      description: 'Роздільна здатність зображень постерів з TMDB',
+      values: { w185: 'Дуже мала', w342: 'Мала', w500: 'Звичайна', w780: 'Велика', original: 'Оригінальна' }
+    };
+  }
+
+  function addPosterQuality() {
+    var api = window.Lampa && Lampa.SettingsApi;
+    if (!api || typeof api.addParam !== 'function') return false;
+    if (api.__movily_interface_poster_quality) return true;
+    var text = labels();
+    api.addParam({
+      component: 'interface',
+      param: { name: POSTER_KEY, type: 'select', values: text.values, default: 'w500' },
+      field: { name: text.title, description: text.description },
+      onChange: function () {
+        try {
+          if (Lampa.Activity && Lampa.Activity.refresh) setTimeout(function () { Lampa.Activity.refresh(true); }, 0);
+        } catch (e) {}
+      }
+    });
+    api.__movily_interface_poster_quality = true;
+    return true;
   }
 
   function hiddenComponent(id, item) {
@@ -12327,6 +12370,7 @@
   function patch() {
     var api = window.Lampa && Lampa.SettingsApi;
     if (!api || typeof api.allComponents !== 'function') return false;
+    addPosterQuality();
     if (api.__movily_hidden_legacy_settings) return true;
     api.__movily_hidden_legacy_settings = true;
 
@@ -13569,7 +13613,9 @@
   }
   function setup() {
     if (!addRows()) return false;
-    return filterHome();
+    /* Keep Lampa's original Home categories. Movily's dedicated rows are added
+       alongside them instead of replacing the native catalog. */
+    return true;
   }
   function start() {
     if (setup()) return;
