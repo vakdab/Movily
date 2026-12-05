@@ -16135,7 +16135,9 @@
     if (!hdr) return;
     cachedH = hdr.offsetHeight;
     hdr.style.setProperty('--hbar', hbar.offsetHeight + 'px');
-    setTop(hdr.classList.contains('hide') ? 0 : cachedH);
+    /* Keep the page offset stable while the header animates. Changing padding-top
+       during a native scroll moves the scroll container under the user's finger. */
+    setTop(cachedH);
   }
 
   var STYLE_ID = 'movily-shell-page-css';
@@ -16145,7 +16147,7 @@
     /* Lampa's own header goes away, the pages start under the Movily header */
     st.textContent = [
       'html.movily-shell .head,html.movily-shell .head__menu-icon,html.movily-shell #snack-header-dock,html.movily-shell .snack-hbtn,html.movily-shell .navigation-bar,html.movily-shell .agnative-leftdock,html.movily-shell .agnative-topnav-shell,html.movily-shell .agnative-topnav-rightdock{display:none!important}',
-      'html.movily-shell .wrap__content{padding-top:var(--movily-top,0px)!important;transition:padding-top .38s cubic-bezier(.4,0,.2,1)}',
+      'html.movily-shell .wrap__content{padding-top:var(--movily-top,0px)!important;transition:none!important}',
       'html.movily-shell .activity .scroll:not(.scroll--horizontal) > .scroll__content{padding-top:0!important}',
       'html.movily-shell body.stv-float-head .wrap__content{padding-top:var(--movily-top,0px)!important}'
     ].join('\n');
@@ -16465,9 +16467,9 @@
       var y = pendingY; pendingY = null;
       if (y === null) return;
       var d = y - lastY, hide = hdr.classList.contains('hide');
-      if (y <= 10) { if (hide) { hdr.classList.remove('hide'); setTop(cachedH); } }
-      else if (d > 8) { if (!hide) { hdr.classList.add('hide'); setTop(0); } }
-      else if (d < -8) { if (hide) { hdr.classList.remove('hide'); setTop(cachedH); } }
+      if (y <= 10) { if (hide) hdr.classList.remove('hide'); }
+      else if (d > 8) { if (!hide) hdr.classList.add('hide'); }
+      else if (d < -8) { if (hide) hdr.classList.remove('hide'); }
       if (Math.abs(d) > 8 || y <= 10) lastY = y;
     }
     function onScroll(el) {
