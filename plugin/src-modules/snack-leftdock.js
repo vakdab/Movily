@@ -4070,6 +4070,60 @@
             return;
           }
 
+          /* the same reactions the original AppleTV AgNative options run in their own onChange,
+             so the poster options shown in «Interface» behave exactly like the original ones */
+          if (e.name === CARD_IMAGE_MODE_KEY) {
+            posterCache = {};
+            logoCache = {};
+            titledBackdropCache = {};
+            clearAll();
+            syncCardFlags();
+            resetCardSwitches();
+            setTimeout(function () { schedulePatch(); }, 80);
+            return;
+          }
+
+          if (e.name === RATING_STYLE_KEY) {
+            syncCardFlags();
+            return;
+          }
+
+          if (e.name === CARD_SIZE_KEY) {
+            syncCardSize();
+            return;
+          }
+
+          if (e.name === OVERLAY_ALIGN_KEY) {
+            syncOverlayAlign();
+            return;
+          }
+
+          if (e.name === LOGO_SIZE_KEY) {
+            syncLogoSize();
+            return;
+          }
+
+          if (e.name === LOGO_TITLE_KEY) {
+            logoCache = {};
+            clearAll();
+            resetCardSwitches();
+            setTimeout(function () { schedulePatch(); }, 80);
+            return;
+          }
+
+          if (e.name === POSTER_QUALITY_KEY) {
+            posterCache = {};
+            clearAll();
+            resetCardSwitches();
+            setTimeout(function () { schedulePatch(); }, 80);
+            return;
+          }
+
+          if (e.name === CACHE_SIZE_KEY) {
+            prune(getCacheMaxBytes());
+            return;
+          }
+
           if (e.name === PERF_MODE_KEY) {
             syncPerfMode();
             initGlareRuntime();
