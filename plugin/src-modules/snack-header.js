@@ -10,6 +10,8 @@
   var DOCK_ID = 'snack-header-dock';
   var CLOCK_ID = 'snack-header-clock';
   var PROFILE_ID = 'snack-header-profile';
+  var BACK_ID = 'snack-full-back';
+  var searchFallbackBound = false;
   var ICON = '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4.1" stroke="currentColor" stroke-width="2"/><path d="M4 20c0-3.9 3.8-6 8-6s8 2.1 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
   function css() {
@@ -24,6 +26,14 @@
       '#' + PROFILE_ID + ' svg{width:18px;height:18px}',
       '#' + PROFILE_ID + ' img{width:24px;height:24px;border-radius:999px;object-fit:cover;display:block}',
       '#' + DOCK_ID + ' .snack-hbtn.focus,#' + DOCK_ID + ' .snack-hbtn.hover{background:rgba(255,255,255,.22)}',
+      /* A full card is a clean detail view: the normal header is replaced by one compact Back capsule. */
+      'body.stv.stv-full-detail .head,body.stv.stv-full-detail .navigation-bar,body.stv.stv-full-detail #' + DOCK_ID + ',body.stv.stv-full-detail .head__menu-icon,body.stv.stv-full-detail .agnative-topnav-shell,body.stv.stv-full-detail .agnative-topnav-rightdock{display:none!important;visibility:hidden!important;pointer-events:none!important}',
+      '#' + BACK_ID + '{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483000;display:none;align-items:center;justify-content:center;gap:7px;min-width:92px;height:38px;padding:0 15px;box-sizing:border-box;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(35,37,44,.72);color:#fff;font-size:14px;font-weight:700;line-height:1;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 26px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}',
+      'body.stv.stv-full-detail #' + BACK_ID + '{display:inline-flex}',
+      '#' + BACK_ID + ' svg{width:16px;height:16px;display:block;flex:0 0 auto}',
+      '#' + BACK_ID + '.focus,#' + BACK_ID + '.hover{background:rgba(255,255,255,.25);border-color:rgba(255,255,255,.3);transform:translateY(-1px)}',
+      '#' + BACK_ID + ':active{transform:scale(.96)}',
+      '@media (max-width:430px){#' + BACK_ID + '{min-width:84px;height:36px;padding:0 13px;font-size:13px}}',
       /* the left menu button: same glass capsule */
       'body.stv.true--mobile .head__menu-icon,body.stv.mouse--controll .head__menu-icon,body.stv .head__menu-icon{display:flex!important;align-items:center;justify-content:center;position:absolute!important;left:12px!important;top:calc(env(safe-area-inset-top,0px) + 2em - 18px*var(--snack-hs,1))!important;right:auto!important;bottom:auto!important;transform:none!important;width:36px!important;height:36px!important;min-width:0!important;margin:0!important;padding:0!important;box-sizing:border-box;border-radius:999px;background:rgba(40,40,46,.55);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.07);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);z-index:20;overflow:hidden}',
       'body.stv.true--mobile .head__menu-icon svg,body.stv .head__menu-icon svg,body.stv .head__menu-icon img{display:block!important;position:static!important;width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important;margin:0!important;padding:0!important;transform:none!important;color:#fff;fill:#fff;flex:0 0 auto}',
@@ -110,6 +120,67 @@
 
   function openSettings() {
     try { if (window.Lampa && Lampa.Settings && Lampa.Settings.open) Lampa.Settings.open(); } catch (e) {}
+  }
+
+  function openSearch() {
+    try {
+      if (window.Lampa && Lampa.Search && typeof Lampa.Search.open === 'function') { Lampa.Search.open({}); return true; }
+      if (window.Lampa && Lampa.Activity && typeof Lampa.Activity.push === 'function') {
+        Lampa.Activity.push({ component: 'search', title: 'Search' });
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function pageComponent() {
+    try {
+      var a = window.Lampa && Lampa.Activity && Lampa.Activity.active && Lampa.Activity.active();
+      return a && a.component ? a.component : '';
+    } catch (e) { return ''; }
+  }
+
+  function detailState() {
+    if (!document.body || !document.body.classList.contains('stv')) return false;
+    if (pageComponent() === 'full') return true;
+    return !!document.querySelector('.activity--active .stv-full,.activity--active .full-start-new');
+  }
+
+  function back() {
+    try { if (window.Lampa && Lampa.Activity && typeof Lampa.Activity.backward === 'function') Lampa.Activity.backward(); } catch (e) {}
+  }
+
+  function ensureBack() {
+    if (!document.body) return;
+    css();
+    var button = document.getElementById(BACK_ID);
+    if (!button) {
+      button = document.createElement('button');
+      button.id = BACK_ID;
+      button.type = 'button';
+      button.className = 'selector';
+      button.setAttribute('tabindex', '0');
+      button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Назад</span>';
+      bind(button, back);
+      document.body.appendChild(button);
+    }
+    document.body.classList.toggle('stv-full-detail', detailState());
+  }
+
+  function bindSearchFallback() {
+    if (searchFallbackBound) return;
+    searchFallbackBound = true;
+    function schedule(target) {
+      if (!target || !target.closest || !target.closest('.navigation-bar__item[data-action="search"],.open--search')) return;
+      setTimeout(function () {
+        if (!document.body || document.body.classList.contains('search--open')) return;
+        if (pageComponent() === 'main' || pageComponent() === 'category' || !pageComponent()) openSearch();
+      }, 90);
+    }
+    document.addEventListener('click', function (e) { schedule(e.target); }, true);
+    if (window.$) {
+      try { $(document).on('hover:enter.snackSearchFallback', '.navigation-bar__item[data-action="search"],.open--search', function () { schedule(this); }); } catch (e) {}
+    }
   }
 
   function bind(el, fn) {
@@ -257,6 +328,8 @@
   function start() {
     ensure();
     fixCard();
+    ensureBack();
+    bindSearchFallback();
     /* Do not poll the whole interface. New cards and navigation mutations are enough. */
     if (window.MutationObserver) {
       var t;
@@ -267,11 +340,11 @@
         }
         if (!relevant) return;
         clearTimeout(t);
-        t = setTimeout(function () { ensure(); fixCard(); }, 120);
+        t = setTimeout(function () { ensure(); fixCard(); ensureBack(); }, 120);
       }).observe(document.body, { childList: true, subtree: true });
     }
     if (window.Lampa && Lampa.Listener) Lampa.Listener.follow('activity', function (e) {
-      if (e.type === 'start' || e.type === 'archive') setTimeout(function () { ensure(); fixCard(); }, 0);
+      if (e.type === 'start' || e.type === 'archive') setTimeout(function () { ensure(); fixCard(); ensureBack(); }, 0);
     });
     if (window.Lampa && Lampa.Listener) Lampa.Listener.follow('app', function (e) { if (e.type === 'ready') ensure(); });
   }
