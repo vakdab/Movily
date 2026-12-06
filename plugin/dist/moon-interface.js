@@ -13392,6 +13392,10 @@
     searchQuery = query;
     window.__movily_search_title = query ? searchResultsTitle() : '';
     clearTimeout(searchRefreshTimer);
+    searchRefreshTimer = setTimeout(function () {
+      searchRefreshTimer = 0;
+      refreshHomeSearch();
+    }, 400);
   }
   window.__movilySetHomeSearchQuery = setHomeSearchQuery;
   window.__movilySubmitHomeSearch = function (value) {
@@ -13400,6 +13404,7 @@
     searchQuery = query;
     window.__movily_search_title = query ? searchResultsTitle() : '';
     clearTimeout(searchRefreshTimer);
+    searchRefreshTimer = 0;
     refreshHomeSearch();
   };
 

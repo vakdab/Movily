@@ -38,3 +38,19 @@ for n in order:
 open("dist/moon-interface.js", "w", encoding="utf-8").write(head + body + tail)
 PY
 node --check "$OUT" && echo "OK: $OUT"
+
+
+# Keep the versioned bundle served by the site in sync with source modules.
+VERSIONED_BUNDLE=$(python3 - <<'PY'
+import re
+from pathlib import Path
+text = Path("../index.html").read_text(encoding="utf-8")
+match = re.search(r"plugin/dist/(moon-interface-v\d+\.js)", text)
+print(match.group(1) if match else "")
+PY
+)
+if [[ -n "$VERSIONED_BUNDLE" ]]; then
+  cp "$OUT" "dist/$VERSIONED_BUNDLE"
+  node --check "dist/$VERSIONED_BUNDLE"
+  echo "OK: dist/$VERSIONED_BUNDLE"
+fi
