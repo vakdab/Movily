@@ -213,7 +213,6 @@
   }
   var rowsRegistered = false;
   var homeRows = {
-    movily_home_search_results: true,
     movily_streamings_row: true,
     movily_home_movies: true,
     movily_home_series: true,
@@ -236,17 +235,6 @@
     var lampa = L();
     if (!lampa || !lampa.ContentRows || !lampa.ContentRows.add || !lampa.TMDB || !lampa.Reguest) return false;
     if (rowsRegistered) return true;
-    lampa.ContentRows.add({
-      name: 'movily_home_search_results',
-      title: searchResultsTitle(),
-      index: 0,
-      screen: ['main'],
-      call: function () {
-        if (searchQuery.length < 2) return undefined;
-        var query = searchQuery;
-        return function (callback) { loadSearch(query, callback); };
-      }
-    });
     var rows = [
       { kind: 'movies', type: 'movie', index: 3, url: 'trending/movie/week', more: { url: 'movie' }, uk: 'Фільми', ru: 'Фильмы', en: 'Movies' },
       { kind: 'series', type: 'tv', index: 4, url: 'trending/tv/week', more: { url: 'tv' }, uk: 'Серіали', ru: 'Сериалы', en: 'TV Series' },
