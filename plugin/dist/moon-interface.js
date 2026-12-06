@@ -16678,18 +16678,18 @@
     inp.style.opacity = '1';
     inp.style.webkitAppearance = 'none';
     inp.style.appearance = 'none';
+    inp.style.setProperty('color', '#fff', 'important');
+    inp.style.setProperty('-webkit-text-fill-color', '#fff', 'important');
+    inp.style.setProperty('background', 'transparent', 'important');
+    inp.style.setProperty('font-size', '16px', 'important');
     inp.setAttribute('enterkeyhint', 'search');
     var searchBox = root.querySelector('.search');
     /* Use the real input only. A synthetic mirror over an iPhone input can hide the
        native glyphs and makes WebKit composition/input events unreliable. */
     searchBox.style.position = 'relative';
-    function updateSearchInput() {
-      searchBox.classList.toggle('has-value', !!inp.value);
-      try { if (typeof window.__movilySetHomeSearchQuery === 'function') window.__movilySetHomeSearchQuery(inp.value); } catch (e) {}
-    }
-    inp.addEventListener('input', updateSearchInput);
-    inp.addEventListener('compositionend', function () { window.setTimeout(updateSearchInput, 0); });
-    searchBox.classList.toggle('has-value', !!inp.value);
+    /* Do not refresh Lampa while a key is being typed. iOS commits the complete
+       query only when the user presses the keyboard's Search/Go button. */
+    searchBox.classList.remove('has-value');
     /* Snow (two full-screen canvases above everything) repaints every frame: on iPhone that starves the
        keyboard input and covers the field. Hide it while the search field has focus. */
     var snowStyle = null;
@@ -16720,8 +16720,6 @@
       window.setTimeout(function () { try { inp.blur(); } catch (e) {} }, 0);
     }
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) submitSearch(e); });
-    inp.addEventListener('change', submitSearch);
-    inp.addEventListener('search', submitSearch);
     searchBox.addEventListener('click', function () { inp.focus(); });
     /* the gear: Lampa's settings */
     var gear = root.getElementById('gear');
