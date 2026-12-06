@@ -2557,10 +2557,12 @@
       var lines = [].slice.call(scrollBody.children).filter(function (x) { return x.classList && x.classList.contains('items-line'); });
       if (!lines.length) return;
       var sTitle = String(window.__movily_streamings_title || '').trim();
-      var cont = null, stream = null;
+      var cont = null, stream = null, found = null;
+      var fTitle = String(window.__movily_search_title || '').trim();
       lines.forEach(function (l) {
         var t = rowTitleOf(l);
-        if (t && (t === cwTitle || t === cwTitle2)) cont = l;
+        if (fTitle && t === fTitle) found = l;
+        else if (t && (t === cwTitle || t === cwTitle2)) cont = l;
         else if (sTitle && t === sTitle) stream = l;
       });
       // the first row that is not the banner: the banner is the one with the hero mark
@@ -2571,6 +2573,9 @@
         break;
       }
       var ref = anchor ? anchor.nextSibling : scrollBody.firstChild;
+      // search results go first (right after the banner), above «Continue» and «Streamings»
+      if (found && found !== ref) { scrollBody.insertBefore(found, ref); }
+      ref = found ? found.nextSibling : ref;
       if (cont && cont !== ref) { scrollBody.insertBefore(cont, ref); }
       ref = cont ? cont.nextSibling : ref;
       if (stream && stream !== ref) { scrollBody.insertBefore(stream, ref); }

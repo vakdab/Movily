@@ -26,6 +26,7 @@
     if (query.length < 2) query = '';
     if (query === searchQuery) return;
     searchQuery = query;
+    window.__movily_search_title = query ? searchResultsTitle() : '';
     clearTimeout(searchRefreshTimer);
   }
   window.__movilySetHomeSearchQuery = setHomeSearchQuery;
@@ -33,6 +34,7 @@
     var query = String(value || '').replace(/\s+/g, ' ').trim();
     if (query.length < 2) query = '';
     searchQuery = query;
+    window.__movily_search_title = query ? searchResultsTitle() : '';
     clearTimeout(searchRefreshTimer);
     refreshHomeSearch();
   };
@@ -118,6 +120,7 @@
   }
   function placeSearchBeforeStreamings() {
     searchOrderTimer = 0;
+    window.__movily_search_title = searchQuery.length >= 2 ? searchResultsTitle() : '';
     if (searchQuery.length < 2) return;
     try {
       var lampa = L();
