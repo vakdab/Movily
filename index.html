@@ -222,7 +222,7 @@
         function loadMovilyInterface() {
             if (window.__movily_interface_loaded) return
             window.__movily_interface_loaded = true
-            putScript('plugin/dist/moon-interface-v35.js?v=movily-shell-v35', function () {}, function () { window.__movilyRevealInterface() })
+            putScript('plugin/dist/moon-interface-v35.js', function () {}, function () { window.__movilyRevealInterface() })
             /* Movily: картинка в картинці (pipfs), плаваюче вікно як на iPhone */
             putScript('plugin/dist/pipfs.js?v=' + cache_version, function () {}, function () {})
             /* Movily: джерело UAFresh та його AniTube/ASHDI resolver.
