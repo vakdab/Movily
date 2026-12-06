@@ -16656,7 +16656,7 @@
     /* the gear: Lampa's settings */
     var searchAction = root.getElementById('search-action');
     if (searchAction) searchAction.addEventListener('click', function () {
-      try { if (window.Lampa && Lampa.Activity && typeof Lampa.Activity.push === 'function') Lampa.Activity.push({ url: '', title: 'Пошук', component: 'search' }); } catch (e) {}
+      try { if (window.Lampa && Lampa.Activity && typeof Lampa.Activity.push === 'function') Lampa.Search && typeof Lampa.Search.open === 'function' ? Lampa.Search.open() : Lampa.Activity.push({ url: '', title: 'Пошук', component: 'search' }); } catch (e) {}
     });
     var gear = root.getElementById('gear');
     gear.addEventListener('click', function () {
