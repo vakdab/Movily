@@ -16592,6 +16592,12 @@
     });
     /* search: live results on the Home screen */
     var inp = root.querySelector('.search input');
+    inp.type = 'text';
+    inp.setAttribute('inputmode', 'search');
+    inp.setAttribute('autocomplete', 'off');
+    inp.setAttribute('autocorrect', 'off');
+    inp.setAttribute('autocapitalize', 'off');
+    inp.setAttribute('spellcheck', 'false');
     inp.style.color = '#fff';
     inp.style.webkitTextFillColor = '#fff';
     inp.style.caretColor = '#fff';
