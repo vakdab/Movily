@@ -13,21 +13,30 @@
   var searchOrderTimer = 0;
   var SEARCH_TTL = 5 * 60 * 1000;
 
+  function refreshHomeSearch() {
+    try {
+      var lampa = L();
+      var active = lampa && lampa.Activity && lampa.Activity.active();
+      if (active && active.component === 'main' && active.activity && typeof active.activity.refresh === 'function') active.activity.refresh();
+    } catch (e) {}
+  }
+
   function setHomeSearchQuery(value) {
     var query = String(value || '').replace(/\s+/g, ' ').trim();
     if (query.length < 2) query = '';
     if (query === searchQuery) return;
     searchQuery = query;
     clearTimeout(searchRefreshTimer);
-    searchRefreshTimer = setTimeout(function () {
-      try {
-        var lampa = L();
-        var active = lampa && lampa.Activity && lampa.Activity.active();
-        if (active && active.component === 'main' && active.activity && typeof active.activity.refresh === 'function') active.activity.refresh();
-      } catch (e) {}
-    }, 300);
+    searchRefreshTimer = setTimeout(refreshHomeSearch, 300);
   }
   window.__movilySetHomeSearchQuery = setHomeSearchQuery;
+  window.__movilySubmitHomeSearch = function (value) {
+    var query = String(value || '').replace(/\s+/g, ' ').trim();
+    if (query.length < 2) query = '';
+    searchQuery = query;
+    clearTimeout(searchRefreshTimer);
+    refreshHomeSearch();
+  };
 
   function L() { return window.Lampa; }
   function language() {

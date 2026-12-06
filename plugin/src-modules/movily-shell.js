@@ -462,10 +462,30 @@
     });
     /* search: live results on the Home screen */
     var inp = root.querySelector('.search input');
+    inp.style.color = '#fff';
+    inp.style.webkitTextFillColor = '#fff';
+    inp.style.caretColor = '#fff';
+    inp.style.opacity = '1';
+    inp.style.webkitAppearance = 'none';
+    inp.style.appearance = 'none';
+    inp.setAttribute('enterkeyhint', 'search');
     inp.addEventListener('input', function () {
       try { if (typeof window.__movilySetHomeSearchQuery === 'function') window.__movilySetHomeSearchQuery(inp.value); } catch (e) {}
     });
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    var lastSearchSubmit = 0;
+    function submitSearch(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      var now = Date.now();
+      if (now - lastSearchSubmit < 250) return;
+      lastSearchSubmit = now;
+      try {
+        if (typeof window.__movilySubmitHomeSearch === 'function') window.__movilySubmitHomeSearch(inp.value);
+        else if (typeof window.__movilySetHomeSearchQuery === 'function') window.__movilySetHomeSearchQuery(inp.value);
+      } catch (e) {}
+      window.setTimeout(function () { try { inp.blur(); } catch (e) {} }, 0);
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) submitSearch(e); });
+    inp.addEventListener('search', submitSearch);
     root.querySelector('.search').addEventListener('click', function () { inp.focus(); });
     /* the gear: Lampa's settings */
     var gear = root.getElementById('gear');

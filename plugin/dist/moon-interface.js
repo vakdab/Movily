@@ -13310,21 +13310,30 @@
   var searchOrderTimer = 0;
   var SEARCH_TTL = 5 * 60 * 1000;
 
+  function refreshHomeSearch() {
+    try {
+      var lampa = L();
+      var active = lampa && lampa.Activity && lampa.Activity.active();
+      if (active && active.component === 'main' && active.activity && typeof active.activity.refresh === 'function') active.activity.refresh();
+    } catch (e) {}
+  }
+
   function setHomeSearchQuery(value) {
     var query = String(value || '').replace(/\s+/g, ' ').trim();
     if (query.length < 2) query = '';
     if (query === searchQuery) return;
     searchQuery = query;
     clearTimeout(searchRefreshTimer);
-    searchRefreshTimer = setTimeout(function () {
-      try {
-        var lampa = L();
-        var active = lampa && lampa.Activity && lampa.Activity.active();
-        if (active && active.component === 'main' && active.activity && typeof active.activity.refresh === 'function') active.activity.refresh();
-      } catch (e) {}
-    }, 300);
+    searchRefreshTimer = setTimeout(refreshHomeSearch, 300);
   }
   window.__movilySetHomeSearchQuery = setHomeSearchQuery;
+  window.__movilySubmitHomeSearch = function (value) {
+    var query = String(value || '').replace(/\s+/g, ' ').trim();
+    if (query.length < 2) query = '';
+    searchQuery = query;
+    clearTimeout(searchRefreshTimer);
+    refreshHomeSearch();
+  };
 
   function L() { return window.Lampa; }
   function language() {
@@ -16583,10 +16592,30 @@
     });
     /* search: live results on the Home screen */
     var inp = root.querySelector('.search input');
+    inp.style.color = '#fff';
+    inp.style.webkitTextFillColor = '#fff';
+    inp.style.caretColor = '#fff';
+    inp.style.opacity = '1';
+    inp.style.webkitAppearance = 'none';
+    inp.style.appearance = 'none';
+    inp.setAttribute('enterkeyhint', 'search');
     inp.addEventListener('input', function () {
       try { if (typeof window.__movilySetHomeSearchQuery === 'function') window.__movilySetHomeSearchQuery(inp.value); } catch (e) {}
     });
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    var lastSearchSubmit = 0;
+    function submitSearch(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      var now = Date.now();
+      if (now - lastSearchSubmit < 250) return;
+      lastSearchSubmit = now;
+      try {
+        if (typeof window.__movilySubmitHomeSearch === 'function') window.__movilySubmitHomeSearch(inp.value);
+        else if (typeof window.__movilySetHomeSearchQuery === 'function') window.__movilySetHomeSearchQuery(inp.value);
+      } catch (e) {}
+      window.setTimeout(function () { try { inp.blur(); } catch (e) {} }, 0);
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) submitSearch(e); });
+    inp.addEventListener('search', submitSearch);
     root.querySelector('.search').addEventListener('click', function () { inp.focus(); });
     /* the gear: Lampa's settings */
     var gear = root.getElementById('gear');
