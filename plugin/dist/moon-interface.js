@@ -16608,6 +16608,7 @@
     searchBox.style.position = 'relative';
     var textMirror = document.createElement('span');
     var mirroredText = document.createElement('span');
+    var searchPlaceholder = inp.getAttribute('placeholder') || '';
     textMirror.setAttribute('aria-hidden', 'true');
     textMirror.style.cssText = 'position:absolute;display:none;align-items:center;overflow:hidden;white-space:nowrap;pointer-events:none;z-index:3;color:#fff;';
     mirroredText.style.cssText = 'display:inline-block;white-space:pre;color:#fff;';
@@ -16615,6 +16616,8 @@
     searchBox.appendChild(textMirror);
     function syncSearchTextMirror() {
       var value = String(inp.value || '');
+      inp.setAttribute('placeholder', value ? '' : searchPlaceholder);
+      searchBox.classList.toggle('has-value', !!value);
       if (!value) { textMirror.style.display = 'none'; return; }
       var boxRect = searchBox.getBoundingClientRect();
       var inputRect = inp.getBoundingClientRect();
@@ -16632,12 +16635,17 @@
       mirroredText.textContent = value;
       textMirror.style.display = 'flex';
     }
-    inp.addEventListener('input', syncSearchTextMirror);
+    function updateSearchInput() {
+      syncSearchTextMirror();
+      try { if (typeof window.__movilySetHomeSearchQuery === 'function') window.__movilySetHomeSearchQuery(inp.value); } catch (e) {}
+    }
+    inp.addEventListener('input', updateSearchInput);
     inp.addEventListener('scroll', syncSearchTextMirror);
     window.addEventListener('resize', syncSearchTextMirror);
-    inp.addEventListener('input', function () {
-      try { if (typeof window.__movilySetHomeSearchQuery === 'function') window.__movilySetHomeSearchQuery(inp.value); } catch (e) {}
-    });
+    inp.addEventListener('keyup', updateSearchInput);
+    inp.addEventListener('beforeinput', function () { window.setTimeout(updateSearchInput, 0); });
+    inp.addEventListener('compositionend', function () { window.setTimeout(updateSearchInput, 0); });
+    syncSearchTextMirror();
     var lastSearchSubmit = 0;
     function submitSearch(e) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
