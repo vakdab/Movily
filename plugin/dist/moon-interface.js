@@ -16616,19 +16616,17 @@
     searchBox.style.position = 'relative';
     var textMirror = document.createElement('span');
     var mirroredText = document.createElement('span');
-    var searchPlaceholder = inp.getAttribute('placeholder') || '';
+    
     textMirror.setAttribute('aria-hidden', 'true');
     textMirror.style.cssText = 'position:absolute;display:none;align-items:center;overflow:hidden;white-space:nowrap;pointer-events:none;z-index:3;color:#fff;';
     mirroredText.style.cssText = 'display:inline-block;white-space:pre;color:#fff;';
     textMirror.appendChild(mirroredText);
     searchBox.appendChild(textMirror);
-    function syncSearchTextMirror() {
-      var value = String(inp.value || '');
-      inp.setAttribute('placeholder', value ? '' : searchPlaceholder);
-      searchBox.classList.toggle('has-value', !!value);
-      if (!value) { textMirror.style.display = 'none'; return; }
+    var mirrorReady = false;
+    function layoutSearchMirror() {
       var boxRect = searchBox.getBoundingClientRect();
       var inputRect = inp.getBoundingClientRect();
+      if (!inputRect.width) return;
       var inputStyle = window.getComputedStyle(inp);
       var padLeft = parseFloat(inputStyle.paddingLeft) || 0;
       var padRight = parseFloat(inputStyle.paddingRight) || 0;
@@ -16639,6 +16637,13 @@
       mirroredText.style.font = inputStyle.font;
       mirroredText.style.letterSpacing = inputStyle.letterSpacing;
       mirroredText.style.lineHeight = inputStyle.lineHeight;
+      mirrorReady = true;
+    }
+    function syncSearchTextMirror() {
+      var value = String(inp.value || '');
+      searchBox.classList.toggle('has-value', !!value);
+      if (!value) { textMirror.style.display = 'none'; return; }
+      if (!mirrorReady) layoutSearchMirror();
       mirroredText.style.transform = 'translateX(-' + (inp.scrollLeft || 0) + 'px)';
       mirroredText.textContent = value;
       textMirror.style.display = 'flex';
@@ -16649,23 +16654,26 @@
     }
     inp.addEventListener('input', updateSearchInput);
     inp.addEventListener('scroll', syncSearchTextMirror);
-    window.addEventListener('resize', syncSearchTextMirror);
-    inp.addEventListener('keyup', updateSearchInput);
-    inp.addEventListener('beforeinput', function () { window.setTimeout(updateSearchInput, 0); });
+    window.addEventListener('resize', function () { mirrorReady = false; syncSearchTextMirror(); });
     inp.addEventListener('compositionend', function () { window.setTimeout(updateSearchInput, 0); });
     syncSearchTextMirror();
-    /* iOS Safari sometimes skips input events: poll the value while the field has focus */
-    var lastSeenValue = String(inp.value || ''), pollTimer = 0;
-    function pollSearchValue() {
-      var v = String(inp.value || '');
-      if (v !== lastSeenValue) { lastSeenValue = v; updateSearchInput(); }
+    /* Snow (two full-screen canvases above everything) repaints every frame: on iPhone that starves the
+       keyboard input and covers the field. Hide it while the search field has focus. */
+    var snowStyle = null;
+    function pauseSnow(on) {
+      try {
+        if (on && !snowStyle) {
+          snowStyle = document.createElement('style');
+          snowStyle.textContent = '#snowfx_fall,#snowfx_acc{display:none!important}';
+          document.head.appendChild(snowStyle);
+        } else if (!on && snowStyle) {
+          snowStyle.parentNode && snowStyle.parentNode.removeChild(snowStyle);
+          snowStyle = null;
+        }
+      } catch (e) {}
     }
-    inp.addEventListener('focus', function () {
-      clearInterval(pollTimer);
-      pollTimer = setInterval(pollSearchValue, 120);
-      window.setTimeout(syncSearchTextMirror, 50);
-    });
-    inp.addEventListener('blur', function () { clearInterval(pollTimer); pollSearchValue(); syncSearchTextMirror(); });
+    inp.addEventListener('focus', function () { mirrorReady = false; pauseSnow(true); });
+    inp.addEventListener('blur', function () { pauseSnow(false); });
     var lastSearchSubmit = 0;
     function submitSearch(e) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
