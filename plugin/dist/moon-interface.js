@@ -13324,7 +13324,6 @@
     if (query === searchQuery) return;
     searchQuery = query;
     clearTimeout(searchRefreshTimer);
-    searchRefreshTimer = setTimeout(refreshHomeSearch, 300);
   }
   window.__movilySetHomeSearchQuery = setHomeSearchQuery;
   window.__movilySubmitHomeSearch = function (value) {
@@ -16652,6 +16651,7 @@
       window.setTimeout(function () { try { inp.blur(); } catch (e) {} }, 0);
     }
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) submitSearch(e); });
+    inp.addEventListener('change', submitSearch);
     inp.addEventListener('search', submitSearch);
     searchBox.addEventListener('click', function () { inp.focus(); });
     /* the gear: Lampa's settings */

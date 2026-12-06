@@ -27,7 +27,6 @@
     if (query === searchQuery) return;
     searchQuery = query;
     clearTimeout(searchRefreshTimer);
-    searchRefreshTimer = setTimeout(refreshHomeSearch, 300);
   }
   window.__movilySetHomeSearchQuery = setHomeSearchQuery;
   window.__movilySubmitHomeSearch = function (value) {
