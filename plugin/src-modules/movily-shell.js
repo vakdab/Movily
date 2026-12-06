@@ -469,6 +469,37 @@
     inp.style.webkitAppearance = 'none';
     inp.style.appearance = 'none';
     inp.setAttribute('enterkeyhint', 'search');
+    var searchBox = root.querySelector('.search');
+    searchBox.style.position = 'relative';
+    var textMirror = document.createElement('span');
+    var mirroredText = document.createElement('span');
+    textMirror.setAttribute('aria-hidden', 'true');
+    textMirror.style.cssText = 'position:absolute;display:none;align-items:center;overflow:hidden;white-space:nowrap;pointer-events:none;z-index:3;color:#fff;';
+    mirroredText.style.cssText = 'display:inline-block;white-space:pre;color:#fff;';
+    textMirror.appendChild(mirroredText);
+    searchBox.appendChild(textMirror);
+    function syncSearchTextMirror() {
+      var value = String(inp.value || '');
+      if (!value) { textMirror.style.display = 'none'; return; }
+      var boxRect = searchBox.getBoundingClientRect();
+      var inputRect = inp.getBoundingClientRect();
+      var inputStyle = window.getComputedStyle(inp);
+      var padLeft = parseFloat(inputStyle.paddingLeft) || 0;
+      var padRight = parseFloat(inputStyle.paddingRight) || 0;
+      textMirror.style.left = (inputRect.left - boxRect.left + padLeft) + 'px';
+      textMirror.style.top = (inputRect.top - boxRect.top) + 'px';
+      textMirror.style.width = Math.max(0, inputRect.width - padLeft - padRight - 30) + 'px';
+      textMirror.style.height = inputRect.height + 'px';
+      mirroredText.style.font = inputStyle.font;
+      mirroredText.style.letterSpacing = inputStyle.letterSpacing;
+      mirroredText.style.lineHeight = inputStyle.lineHeight;
+      mirroredText.style.transform = 'translateX(-' + (inp.scrollLeft || 0) + 'px)';
+      mirroredText.textContent = value;
+      textMirror.style.display = 'flex';
+    }
+    inp.addEventListener('input', syncSearchTextMirror);
+    inp.addEventListener('scroll', syncSearchTextMirror);
+    window.addEventListener('resize', syncSearchTextMirror);
     inp.addEventListener('input', function () {
       try { if (typeof window.__movilySetHomeSearchQuery === 'function') window.__movilySetHomeSearchQuery(inp.value); } catch (e) {}
     });
@@ -486,7 +517,7 @@
     }
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) submitSearch(e); });
     inp.addEventListener('search', submitSearch);
-    root.querySelector('.search').addEventListener('click', function () { inp.focus(); });
+    searchBox.addEventListener('click', function () { inp.focus(); });
     /* the gear: Lampa's settings */
     var gear = root.getElementById('gear');
     gear.addEventListener('click', function () {
