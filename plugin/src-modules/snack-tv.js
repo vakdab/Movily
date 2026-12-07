@@ -1457,7 +1457,7 @@
   // (Lampa's Play beside Autopilot, reactions, Shots, the CUB subscribe beside the bell, other plugins'
   // buttons) goes into «⋯»: Lampa's own «⋯» list (its «options» event), or ours on a Lampa without it.
   // No labels under the round buttons: TVs show the focused one's name, touch a long press (tipFor)
-  var ROW = ['.button--alc-trailer', '.button--book', '.button--alc-torrent'];
+  var ROW = ['.button--alc-trailer', '.button--book', '.button--movily-like', '.button--alc-torrent'];
   var DOTS = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg>';
   var SOUND = '<svg class="mvt-row-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="mvt-row-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/></svg><span></span>';
   function toggleTrailerSound() {

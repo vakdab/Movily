@@ -2645,7 +2645,7 @@
   // (Lampa's Play beside Autopilot, reactions, Shots, the CUB subscribe beside the bell, other plugins'
   // buttons) goes into «⋯»: Lampa's own «⋯» list (its «options» event), or ours on a Lampa without it.
   // No labels under the round buttons: TVs show the focused one's name, touch a long press (tipFor)
-  var ROW = ['.button--alc-trailer', '.button--book', '.button--alc-torrent'];
+  var ROW = ['.button--alc-trailer', '.button--book', '.button--movily-like', '.button--alc-torrent'];
   var DOTS = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg>';
   var SOUND = '<svg class="mvt-row-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="mvt-row-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/></svg><span></span>';
   function toggleTrailerSound() {
@@ -16921,6 +16921,14 @@
       P('.full-start-new__reactions .reaction', 'width:100%!important;box-sizing:border-box!important;justify-content:center!important;padding:.42em .3em!important;gap:.15em;white-space:nowrap'),
       P('.full-start-new__reactions .reaction__icon', 'flex:none;width:1.35em!important;height:1.35em!important'),
       P('.full-start-new__reactions .reaction__count', 'padding:0 .2em!important;font-size:.95em!important;min-width:0'),
+      /* plain title under the text logo: visible, centred, same width as the reactions row */
+      P('.full-start-new__title.stv-has-logo', 'font-size:clamp(16px,4.6vw,22px)!important;line-height:1.2!important;color:#fff!important;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;gap:8px!important;width:100%!important;box-sizing:border-box!important;padding:0 8px!important'),
+      P('.full-start-new__title .snack-title-text', 'display:block!important;order:2!important;width:100%!important;font-size:clamp(16px,4.6vw,22px)!important;line-height:1.2!important;color:#fff!important;font-weight:800!important;text-align:center!important;margin:0!important;overflow:hidden;text-overflow:ellipsis;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical'),
+      /* favourites heart */
+      P('.button--movily-like', 'cursor:pointer'),
+      P('.button--movily-like svg', 'width:22px;height:22px;display:block;fill:transparent;stroke:currentColor;transition:fill .18s,stroke .18s,transform .18s'),
+      P('.button--movily-like.is-on svg', 'fill:#ff3b5c;stroke:#ff3b5c'),
+      P('.button--movily-like.is-pop svg', 'transform:scale(1.25)'),
       P('.stv-meta', 'order:3!important'),
       P('.full-start-new__buttons', 'order:4!important'),
       P('.stv-desc', 'order:5!important')
@@ -16955,6 +16963,75 @@
     }
     return done;
   }
+
+  /* ---------- favourites heart, right after the bookmark ---------- */
+  var HEART = '<svg viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9.3C.8 8.2 2.7 4.5 6.3 4.5c2 0 3.5 1.1 4.2 2.4h3c.7-1.3 2.2-2.4 4.2-2.4 3.6 0 5.5 3.7 3.9 7.2C19.5 16.3 12 21 12 21z" transform="translate(0 .3)"/></svg>';
+  function activeCard() {
+    try { var a = Lampa.Activity.active(); return a && a.component === 'full' ? a.card : null; } catch (e) { return null; }
+  }
+  function isLiked(card) {
+    try { return !!(card && Lampa.Favorite.check(card).like); } catch (e) { return false; }
+  }
+  function paint(btn, card) {
+    btn.classList.toggle('is-on', isLiked(card));
+    btn.setAttribute('aria-pressed', isLiked(card) ? 'true' : 'false');
+  }
+  function toast(t) { try { Lampa.Noty.show(t); } catch (e) {} }
+  function ensureHeart() {
+    var card = activeCard();
+    if (!card) return;
+    var box = document.querySelector('.activity--active .full-start-new__buttons');
+    if (!box) return;
+    var b = box.querySelector('.button--movily-like');
+    if (!b) {
+      var book = box.querySelector('.button--book');
+      if (!book) return;
+      b = document.createElement('div');
+      b.className = 'full-start__button selector button--movily-like';
+      b.setAttribute('role', 'button');
+      b.setAttribute('aria-label', 'В улюблене');
+      b.setAttribute('title', 'В улюблене');
+      b.innerHTML = HEART;
+      var lastTap = 0;
+      var act = function (e) {
+        var now = Date.now();
+        if (now - lastTap < 350) return;
+        lastTap = now;
+        if (e && e.type === 'click' && e.preventDefault) e.preventDefault();
+        var c = activeCard();
+        if (!c) return;
+        try {
+          var added = Lampa.Favorite.toggle('like', c);
+          paint(b, c);
+          b.classList.add('is-pop');
+          setTimeout(function () { b.classList.remove('is-pop'); }, 220);
+          toast(added ? 'Додано в улюблене' : 'Прибрано з улюбленого');
+        } catch (err) {}
+      };
+      if (window.jQuery) window.jQuery(b).on('hover:enter click', act);
+      else { b.addEventListener('click', act); }
+      book.parentNode.insertBefore(b, book.nextSibling);
+    } else if (b.previousElementSibling && !b.previousElementSibling.classList.contains('button--book')) {
+      var bk = box.querySelector('.button--book');
+      if (bk) bk.parentNode.insertBefore(b, bk.nextSibling);
+    }
+    paint(b, card);
+  }
+  function watchHeart() {
+    var timer = 0;
+    function run() { timer = 0; try { ensureHeart(); } catch (e) {} }
+    function sched() { if (!timer) timer = setTimeout(run, 80); }
+    try {
+      new MutationObserver(sched).observe(document.body, { childList: true, subtree: true });
+      Lampa.Listener.follow('activity', sched);
+      Lampa.Listener.follow('full', sched);
+      Lampa.Listener.follow('state:changed', sched);
+    } catch (e) {}
+    sched();
+  }
+  var wt = setInterval(function () {
+    if (window.Lampa && Lampa.Listener && Lampa.Favorite && document.body) { clearInterval(wt); watchHeart(); }
+  }, 300);
 
   addCss();
   var tries = 0;
