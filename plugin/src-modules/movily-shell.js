@@ -150,9 +150,12 @@
       'html.movily-shell.movily-card-page body.stv-float-head .wrap__content{padding-top:0!important}',
       'html.movily-shell body.search--open .main-search .head-backward{display:none!important}',
       'html.movily-shell body.search--open .main-search .search-looking{display:none!important}',
-      'html.movily-shell body.search--open .main-search .search__keypad{padding:var(--movily-top,62px) 0 0!important}',
-      'html.movily-shell body.search--open .main-search .simple-keyboard-input{display:block!important;width:100%!important;height:44px!important;margin:6px 0 10px!important;padding:0 15px 0 45px!important;border:0!important;border-radius:0!important;background-color:#272727!important;background-image:url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23aaa\' stroke-width=\'2.4\' stroke-linecap=\'round\'><circle cx=\'10.5\' cy=\'10.5\' r=\'6.8\'/><path d=\'M20.5 20.5l-5.2-5.2\'/></svg>")!important;background-repeat:no-repeat!important;background-position:15px center!important;background-size:20px 20px!important;color:#fff!important;font-size:16px!important;-webkit-text-fill-color:#fff!important;box-sizing:border-box!important;outline:0!important;-webkit-appearance:none!important;appearance:none!important}',
-      'html.movily-shell body.search--open .main-search .simple-keyboard-input::placeholder{color:#aaa!important;opacity:1!important;font-size:16px!important}'
+      'html.movily-shell body.search--open .main-search .search__keypad{padding-top:var(--movily-top,62px)!important;padding-left:0!important;padding-right:0!important}',
+      'html.movily-shell body.search--open .main-search .search__keypad .simple-keyboard{display:flex!important;align-items:center!important;gap:10px!important;height:44px!important;width:100%!important;margin:6px 0 10px!important;padding:0 15px!important;border-radius:0!important;background:#272727!important;color:#aaa!important;box-sizing:border-box!important}',
+      'html.movily-shell body.search--open .main-search .search__keypad .simple-keyboard::before{content:\'\'!important;display:block!important;flex:none!important;width:20px!important;height:20px!important;background:url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23aaa\' stroke-width=\'2.4\' stroke-linecap=\'round\'><circle cx=\'10.5\' cy=\'10.5\' r=\'6.8\'/><path d=\'M20.5 20.5l-5.2-5.2\'/></svg>") center/contain no-repeat!important}',
+      'html.movily-shell body.search--open .main-search .search__keypad .simple-keyboard-input{display:block!important;flex:1 1 auto!important;min-width:0!important;width:auto!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;outline:0!important;border-radius:0!important;background:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font:inherit!important;font-size:16px!important;-webkit-appearance:none!important;appearance:none!important}',
+      'html.movily-shell body.search--open .main-search .search__keypad .simple-keyboard-input::placeholder{color:#aaa!important;opacity:1!important}',
+      'html.movily-shell body.search--open .main-search .search__keypad .simple-keyboard-buttons{display:none!important}'
     ].join('\n');
   }
 
@@ -467,6 +470,18 @@
     });
     /* Search opens Lampa's original search activity. */
     /* the gear: Lampa's settings */
+    /* Lampa creates its own search input each time the page opens: give it the Home bar's placeholder. */
+    (function () {
+      var PH = 'Пошук фільмів і серіалів';
+      function fix() {
+        var i = document.getElementById('orsay-keyboard');
+        if (i && i.getAttribute('placeholder') !== PH) { i.setAttribute('placeholder', PH); i.setAttribute('aria-label', 'Пошук'); i.setAttribute('inputmode', 'search'); i.setAttribute('enterkeyhint', 'search'); }
+      }
+      try {
+        new MutationObserver(function () { if (document.body.classList.contains('search--open')) fix(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      } catch (e) {}
+      document.addEventListener('focusin', fix, true);
+    })();
     var searchAction = root.getElementById('search-action');
     if (searchAction) searchAction.addEventListener('click', function () {
       try { if (window.Lampa && Lampa.Activity && typeof Lampa.Activity.push === 'function') Lampa.Search && typeof Lampa.Search.open === 'function' ? Lampa.Search.open() : Lampa.Activity.push({ url: '', title: 'Пошук', component: 'search' }); } catch (e) {}
