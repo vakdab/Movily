@@ -150,7 +150,7 @@
       'html.movily-shell.movily-card-page body.stv-float-head .wrap__content{padding-top:0!important}',
       'html.movily-shell body.search--open .main-search .head-backward{display:none!important}',
       'html.movily-shell body.search--open .main-search .search-looking{display:none!important}',
-      'html.movily-shell body.search--open .main-search .search__keypad{padding:12px 15px 0!important}',
+      'html.movily-shell body.search--open .main-search .search__keypad{padding:calc(var(--movily-top,62px) + 12px) 15px 0!important}',
       'html.movily-shell body.search--open .main-search .simple-keyboard-input{display:block!important;width:100%!important;height:44px!important;padding:0 15px!important;border:0!important;border-radius:22px!important;background:#272727!important;color:#fff!important;font-size:18px!important;-webkit-text-fill-color:#fff!important;box-sizing:border-box!important}',
       'html.movily-shell body.search--open .main-search .simple-keyboard-input::placeholder{color:#aaa!important;opacity:1!important}'
     ].join('\n');
