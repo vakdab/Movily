@@ -150,9 +150,9 @@
       'html.movily-shell.movily-card-page body.stv-float-head .wrap__content{padding-top:0!important}',
       'html.movily-shell body.search--open .main-search .head-backward{display:none!important}',
       'html.movily-shell body.search--open .main-search .search-looking{display:none!important}',
-      'html.movily-shell body.search--open .main-search .search__keypad{padding:calc(var(--movily-top,62px) + 12px) 15px 0!important}',
-      'html.movily-shell body.search--open .main-search .simple-keyboard-input{display:block!important;width:100%!important;height:44px!important;padding:0 15px!important;border:0!important;border-radius:22px!important;background:#272727!important;color:#fff!important;font-size:18px!important;-webkit-text-fill-color:#fff!important;box-sizing:border-box!important}',
-      'html.movily-shell body.search--open .main-search .simple-keyboard-input::placeholder{color:#aaa!important;opacity:1!important}'
+      'html.movily-shell body.search--open .main-search .search__keypad{padding:var(--movily-top,62px) 0 0!important}',
+      'html.movily-shell body.search--open .main-search .simple-keyboard-input{display:block!important;width:100%!important;height:44px!important;margin:6px 0 10px!important;padding:0 15px 0 45px!important;border:0!important;border-radius:0!important;background-color:#272727!important;background-image:url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23aaa\' stroke-width=\'2.4\' stroke-linecap=\'round\'><circle cx=\'10.5\' cy=\'10.5\' r=\'6.8\'/><path d=\'M20.5 20.5l-5.2-5.2\'/></svg>")!important;background-repeat:no-repeat!important;background-position:15px center!important;background-size:20px 20px!important;color:#fff!important;font-size:16px!important;-webkit-text-fill-color:#fff!important;box-sizing:border-box!important;outline:0!important;-webkit-appearance:none!important;appearance:none!important}',
+      'html.movily-shell body.search--open .main-search .simple-keyboard-input::placeholder{color:#aaa!important;opacity:1!important;font-size:16px!important}'
     ].join('\n');
   }
 
