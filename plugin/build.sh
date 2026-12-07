@@ -50,7 +50,18 @@ print(match.group(1) if match else "")
 PY
 )
 if [[ -n "$VERSIONED_BUNDLE" ]]; then
-  cp "$OUT" "dist/$VERSIONED_BUNDLE"
+  # The served bundle is minified (terser) when available: ~34% smaller on the wire.
+  # dist/moon-interface.js stays readable and is the one to debug.
+  if command -v terser >/dev/null 2>&1; then TERSER=terser
+  elif [[ -x /tmp/tz/node_modules/.bin/terser ]]; then TERSER=/tmp/tz/node_modules/.bin/terser
+  else TERSER=""; fi
+  if [[ -n "$TERSER" ]]; then
+    "$TERSER" "$OUT" --compress passes=2,drop_debugger=true --mangle --format comments=false,ascii_only=true -o "dist/$VERSIONED_BUNDLE"
+    echo "OK: minified"
+  else
+    cp "$OUT" "dist/$VERSIONED_BUNDLE"
+    echo "WARN: terser not found, serving unminified bundle"
+  fi
   node --check "dist/$VERSIONED_BUNDLE"
   echo "OK: dist/$VERSIONED_BUNDLE"
 fi

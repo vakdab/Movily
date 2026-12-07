@@ -2,7 +2,6 @@
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Movily</title>
 
@@ -13,6 +12,11 @@
     <meta property="og:image:type" content="image/png">
     <meta property="og:image" content="og.png">
 
+    <link rel="preload" href="app.min.js?v=movily-core-streams-v2" as="script">
+    <link rel="preload" href="plugin/dist/moon-interface-v53.js?v=movily-shell-v53" as="script">
+    <link rel="preload" href="css/app.css?v=4.66" as="style">
+    <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
+    <link rel="dns-prefetch" href="https://image.tmdb.org">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=4">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png?v=4">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png?v=4">
@@ -64,7 +68,7 @@
             setTimeout(function () {
                 splashFinished = true;
                 revealWhenReady();
-            }, prefersReducedMotion ? 300 : 3700);
+            }, prefersReducedMotion ? 200 : 1300);
         })();
     </script>
 </head>
@@ -154,7 +158,7 @@
     
     
 
-    <script src="./webos/webOSTV.js"></script>
+    <script>if(/Web0S|webOS|NetCast|SmartTV/i.test(navigator.userAgent)){document.write('<script src="./webos/webOSTV.js"><\/script>')}</script>
     <script src="./vender/jquery/jquery.js"></script>
     <script src="./vender/notify/notify.js"></script>
     <script src="./vender/scrollbar/jquery.scrollbar.js"></script>
@@ -164,7 +168,7 @@
     <script>
         var lampa_url     = '';
         var cache_version = 'movily-core-streams-v2';
-        var interface_cache_version = 'movily-shell-v52';
+        var interface_cache_version = 'movily-shell-v53';
             
         function urlJoin(base, add) {
             if (base.charAt(base.length - 1) !== '/') {
@@ -222,17 +226,33 @@
         function loadMovilyInterface() {
             if (window.__movily_interface_loaded) return
             window.__movily_interface_loaded = true
-            putScript('plugin/dist/moon-interface-v52.js?v=' + interface_cache_version, function () {}, function () { window.__movilyRevealInterface() })
-            /* Movily: картинка в картинці (pipfs), плаваюче вікно як на iPhone */
-            putScript('plugin/dist/pipfs.js?v=' + cache_version, function () {}, function () {})
-            /* Movily: джерело UAFresh та його AniTube/ASHDI resolver.
-               L-vid не підключаємо: його auth-gate працює незалежно від UAFresh,
-               перекриває плеєр на публічному сайті та додає зайвий мережевий таймаут. */
-            putScript('plugin/dist/uafresh-movily.js?v=uafresh-movily-v1', function () {}, function () {})
-            /* Movily: Shaka Player замість hls.js у вбудованому плеєрі (з відкатом на hls.js) */
-            putScript('plugin/dist/movily-shaka.js?v=shaka2-' + cache_version, function () {}, function () {})
-            /* Movily: сніг (власний розділ налаштувань) */
-            putScript('https://tvigl.github.io/plugins/new_year2.js', function () {}, function () {})
+            putScript('plugin/dist/moon-interface-v53.js?v=' + interface_cache_version, function () {}, function () { window.__movilyRevealInterface() })
+            /* Movily: некритичні плагіни вантажаться ПІСЛЯ показу інтерфейсу, у вільний час,
+               щоб не конкурувати з першим екраном за мережу і процесор. */
+            var later = function () {
+                /* картинка в картинці (pipfs), плаваюче вікно як на iPhone */
+                putScript('plugin/dist/pipfs.js?v=' + cache_version, function () {}, function () {})
+                /* джерело UAFresh та його AniTube/ASHDI resolver. L-vid не підключаємо: його auth-gate перекриває плеєр. */
+                putScript('plugin/dist/uafresh-movily.js?v=uafresh-movily-v1', function () {}, function () {})
+                /* Shaka Player замість hls.js у вбудованому плеєрі (з відкатом на hls.js) */
+                putScript('plugin/dist/movily-shaka.js?v=shaka2-' + cache_version, function () {}, function () {})
+                /* сніг (власний розділ налаштувань) */
+                putScript('https://tvigl.github.io/plugins/new_year2.js', function () {}, function () {})
+            }
+            var schedule = function () {
+                if (window.__movily_later_started) return
+                window.__movily_later_started = true
+                if (window.requestIdleCallback) requestIdleCallback(later, { timeout: 2500 })
+                else setTimeout(later, 800)
+            }
+            if (document.documentElement.classList.contains('movily-interface-ready')) schedule()
+            else {
+                var mo = new MutationObserver(function () {
+                    if (document.documentElement.classList.contains('movily-interface-ready')) { mo.disconnect(); schedule() }
+                })
+                mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+                setTimeout(schedule, 6000)
+            }
         }
 
         function loadCurrentLampa() {
