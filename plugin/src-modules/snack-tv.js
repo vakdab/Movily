@@ -3566,7 +3566,7 @@
     cardMenuTitle();
     Lampa.Listener.follow('activity', function (e) {
       try {
-        
+
         if (e.type === 'init') {
           building = e.object && e.object.component ? e.object : { component: e.component || '' };
           // Set the floating-header layout while the new Activity is still hidden.

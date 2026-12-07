@@ -4754,7 +4754,7 @@
     cardMenuTitle();
     Lampa.Listener.follow('activity', function (e) {
       try {
-        
+
         if (e.type === 'init') {
           building = e.object && e.object.component ? e.object : { component: e.component || '' };
           // Set the floating-header layout while the new Activity is still hidden.
@@ -16271,6 +16271,7 @@
       ':host{all:initial;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}' +
       '*{-webkit-tap-highlight-color:transparent}' +
       'header{position:relative;padding-top:env(safe-area-inset-top,0px)}' +
+      'header.search-open{background:rgba(15,15,15,.98)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}' +
       '.top{padding:7px 15px 1px!important}' +
       '.brand{gap:7px!important;font-size:21px!important}' +
       '.logo{width:26px!important;height:26px!important}' +
@@ -16329,6 +16330,14 @@
     } else setTop(cachedH);
   }
 
+  function syncSearchHeader() {
+    if (!hdr || !document.body) return;
+    var active = document.body.classList.contains('search--open');
+    if (hdr.classList.contains('search-open') === active) return;
+    hdr.classList.toggle('search-open', active);
+    if (active) { measure(); setTimeout(measure, 80); }
+  }
+
   var STYLE_ID = 'movily-shell-page-css';
   function pageCss() {
     var st = document.getElementById(STYLE_ID);
@@ -16343,7 +16352,7 @@
       'html.movily-shell.movily-card-page body.stv-float-head .wrap__content{padding-top:0!important}',
       'html.movily-shell body.search--open .main-search .head-backward{display:none!important}',
       'html.movily-shell body.search--open .main-search .search-looking{display:none!important}',
-      'html.movily-shell body.search--open .main-search .search__keypad{padding-top:var(--movily-top,62px)!important;padding-left:0!important;padding-right:0!important}',
+      'html.movily-shell body.search--open .main-search .search__keypad{padding-top:max(var(--movily-top,62px),calc(env(safe-area-inset-top,0px) + 62px))!important;padding-left:0!important;padding-right:0!important}',
       'html.movily-shell body.search--open .main-search .search__keypad .simple-keyboard{display:flex!important;align-items:center!important;gap:10px!important;height:44px!important;width:100%!important;margin:6px 0 10px!important;padding:0 15px!important;border-radius:0!important;background:#272727!important;color:#aaa!important;box-sizing:border-box!important}',
       'html.movily-shell body.search--open .main-search .search__keypad .simple-keyboard::before{content:\'\'!important;display:block!important;flex:none!important;width:20px!important;height:20px!important;background:url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23aaa\' stroke-width=\'2.4\' stroke-linecap=\'round\'><circle cx=\'10.5\' cy=\'10.5\' r=\'6.8\'/><path d=\'M20.5 20.5l-5.2-5.2\'/></svg>") center/contain no-repeat!important}',
       'html.movily-shell body.search--open .main-search .search__keypad .simple-keyboard-input{display:block!important;flex:1 1 auto!important;min-width:0!important;width:auto!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;outline:0!important;border-radius:0!important;background:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font:inherit!important;font-size:16px!important;-webkit-appearance:none!important;appearance:none!important}',
@@ -16356,7 +16365,7 @@
   function apply() {
     var yes = on();
     document.documentElement.classList.toggle('movily-shell', yes);
-    if (yes) { build(); host.style.display = ''; pageCss(); measure(); syncActive(); syncUser(); dropOld(); setTimeout(dropOld, 800); setTimeout(dropOld, 2500); }
+    if (yes) { build(); host.style.display = ''; pageCss(); measure(); syncSearchHeader(); syncActive(); syncUser(); dropOld(); setTimeout(dropOld, 800); setTimeout(dropOld, 2500); }
     else {
       document.documentElement.classList.remove('movily-card-page');
       if (host) host.style.display = 'none';
@@ -16676,6 +16685,8 @@
       } catch (e) {}
       document.addEventListener('focusin', fix, true);
     })();
+    try { new MutationObserver(syncSearchHeader).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    syncSearchHeader();
     var searchAction = root.getElementById('search-action');
     if (searchAction) searchAction.addEventListener('click', function () {
       try { if (window.Lampa && Lampa.Activity && typeof Lampa.Activity.push === 'function') Lampa.Search && typeof Lampa.Search.open === 'function' ? Lampa.Search.open() : Lampa.Activity.push({ url: '', title: 'Пошук', component: 'search' }); } catch (e) {}
@@ -16740,6 +16751,7 @@
     /* toast for things the mock-up promised "later": none left, kept for parity */
     wireAuth();
     window.addEventListener('resize', measure);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', measure);
     window.addEventListener('load', measure);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
   }
