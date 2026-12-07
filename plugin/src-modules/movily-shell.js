@@ -122,9 +122,15 @@
   }
   function measure() {
     if (!hdr) return;
-    if (hdr.classList.contains('card-mode')) { setTop(0); return; }
+    if (hdr.classList.contains('card-mode')) {
+      document.documentElement.style.setProperty('--movily-hbar', '0px');
+      setTop(0);
+      return;
+    }
     cachedH = hdr.offsetHeight;
-    hdr.style.setProperty('--hbar', hbar.offsetHeight + 'px');
+    var barHeight = hbar.offsetHeight;
+    hdr.style.setProperty('--hbar', barHeight + 'px');
+    document.documentElement.style.setProperty('--movily-hbar', barHeight + 'px');
     /* Keep the page below every visible part of the compact header. The list
        buttons and filters remain visible when the main menu is collapsed. */
     var navwrap = root && root.getElementById('navwrap');
@@ -152,11 +158,13 @@
     /* Lampa's own header goes away, the pages start under the Movily header */
     st.textContent = [
       'html.movily-shell .head,html.movily-shell .head__menu-icon,html.movily-shell #snack-header-dock,html.movily-shell .snack-hbtn,html.movily-shell .navigation-bar,html.movily-shell .agnative-leftdock,html.movily-shell .agnative-topnav-shell,html.movily-shell .agnative-topnav-rightdock{display:none!important}',
-      'html.movily-shell .wrap__content{padding-top:var(--movily-top,0px)!important;transition:none!important}',
+      'html.movily-shell .wrap__content{padding-top:var(--movily-top,0px)!important;transition:translate .38s cubic-bezier(.4,0,.2,1)!important}',
       'html.movily-shell.movily-card-page .wrap__content,html.movily-shell.movily-card-page body.stv-float-head .wrap__content{padding-top:0!important}',
       'html.movily-shell .activity .scroll:not(.scroll--horizontal) > .scroll__content{padding-top:0!important}',
       'html.movily-shell body.stv-float-head .wrap__content{padding-top:var(--movily-top,0px)!important}',
       'html.movily-shell.movily-card-page body.stv-float-head .wrap__content{padding-top:0!important}',
+      'html.movily-shell.movily-header-collapsed:not(.movily-card-page) .wrap__content{translate:0 calc(-1 * var(--movily-hbar,0px))!important}',
+      '@supports not (translate:0 1px){html.movily-shell.movily-header-collapsed:not(.movily-card-page) .wrap__content{position:relative!important;top:calc(-1 * var(--movily-hbar,0px))!important}}',
       'html.movily-shell body.search--open .main-search .head-backward{display:none!important}',
       'html.movily-shell body.search--open .main-search .search-looking{display:none!important}',
       'html.movily-shell body.search--open .main-search .search__keypad{padding-top:max(var(--movily-top,62px),calc(env(safe-area-inset-top,0px) + 62px))!important;padding-left:0!important;padding-right:0!important}',
@@ -172,6 +180,8 @@
   function apply() {
     var yes = on();
     document.documentElement.classList.toggle('movily-shell', yes);
+    document.documentElement.classList.remove('movily-header-collapsed');
+    if (hdr) hdr.classList.remove('hide');
     if (yes) { build(); host.style.display = ''; pageCss(); measure(); syncSearchHeader(); syncActive(); syncUser(); dropOld(); setTimeout(dropOld, 800); setTimeout(dropOld, 2500); }
     else {
       document.documentElement.classList.remove('movily-card-page');
@@ -211,7 +221,10 @@
     var cardPage = isCardPage();
     if (hdr) {
       hdr.classList.toggle('card-mode', cardPage);
-      if (cardPage) hdr.classList.remove('hide');
+      if (cardPage) {
+        hdr.classList.remove('hide');
+        document.documentElement.classList.remove('movily-header-collapsed');
+      }
     }
     document.documentElement.classList.toggle('movily-card-page', cardPage && on());
     var act = currentAction();
@@ -507,25 +520,27 @@
     /* the filter button next to the menu: Lampa's filter screen */
     var nf = root.getElementById('navfilter');
     nf.addEventListener('click', function () { nf.setAttribute('aria-pressed', 'false'); go('filter'); });
-    /* Animate only the compact top bar. The menu keeps its own background and
-       the page offset stays fixed, so scrolling never moves the content. */
+    /* Keep the content edge aligned with the visible compact header without
+       changing page padding during an iOS scroll gesture. */
     var lastY = 0, pendingY = null, raf = 0;
+    function setHeaderHidden(hidden) {
+      hdr.classList.toggle('hide', hidden);
+      document.documentElement.classList.toggle('movily-header-collapsed', hidden && !hdr.classList.contains('card-mode'));
+    }
     function applyScroll() {
       raf = 0;
       var y = pendingY; pendingY = null;
       if (y === null) return;
-      if (hdr.classList.contains('card-mode')) { hdr.classList.remove('hide'); lastY = y; return; }
+      if (hdr.classList.contains('card-mode')) { setHeaderHidden(false); lastY = y; return; }
       var d = y - lastY, hide = hdr.classList.contains('hide');
-      /* Scrolling only animates the header transform. Do not change page
-         padding here: that forces a layout during the gesture on iOS. */
-      if (y <= 10) { if (hide) hdr.classList.remove('hide'); }
+      if (y <= 10) { if (hide) setHeaderHidden(false); }
       else if (d > 8) {
-        if (!hide) hdr.classList.add('hide');
+        if (!hide) setHeaderHidden(true);
         /* Close the large nav once scrolling starts. This keeps only the compact
            logo/settings row and prevents its background from covering posters. */
         if (wrap && !wrap.classList.contains('closed')) setClosed(true, false);
       }
-      else if (d < -8) { if (hide) hdr.classList.remove('hide'); }
+      else if (d < -8) { if (hide) setHeaderHidden(false); }
       if (Math.abs(d) > 8 || y <= 10) lastY = y;
     }
     function onScroll(el) {
