@@ -13,7 +13,7 @@
     <meta property="og:image" content="og.png">
 
     <link rel="preload" href="app.min.js?v=movily-core-streams-v2" as="script">
-    <link rel="preload" href="plugin/dist/moon-interface-v53.js?v=movily-shell-v53" as="script">
+    <link rel="preload" href="plugin/dist/moon-interface-v54.js?v=movily-shell-v54" as="script">
     <link rel="preload" href="css/app.css?v=4.66" as="style">
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
     <link rel="dns-prefetch" href="https://image.tmdb.org">
@@ -93,6 +93,27 @@
            Інтерфейс (moon-interface.js) і PiP (pipfs.js) підключаються напряму нижче, на це не впливає. */
         window.lampa_settings.plugins_use = false;
         window.lampa_settings.plugins_store = false;
+        /* Movily: швидкий старт. Це статичний сайт, тому три «завантажувальні» запити до CUB (дзеркала, чорний
+           список плагінів) тільки відтягують показ інтерфейсу на повільній мережі: плагіни вимкнено, дзеркала
+           не потрібні. Геолокацію (вмикає TMDB-проксі там, де TMDB закритий) лишаємо, але з коротким таймаутом. */
+        window.lampa_settings.mirrors = false;
+        window.lampa_settings.disable_features = window.lampa_settings.disable_features || {};
+        window.lampa_settings.disable_features.blacklist = true;
+        (function () {
+            var patch = function () {
+                if (!window.jQuery || window.jQuery.__movily_fast_geo) return !!(window.jQuery && window.jQuery.__movily_fast_geo);
+                window.jQuery.__movily_fast_geo = true;
+                var orig = window.jQuery.ajax;
+                window.jQuery.ajax = function (url, opts) {
+                    var o = typeof url === 'object' ? url : (opts || {});
+                    var u = typeof url === 'string' ? url : (o.url || '');
+                    if (/^https?:\/\/geo\./.test(u) && (!o.timeout || o.timeout > 2000)) o.timeout = 2000;
+                    return typeof url === 'object' ? orig.call(this, o) : orig.call(this, url, o);
+                };
+                return true;
+            };
+            if (!patch()) { var n = 0, t = setInterval(function () { if (patch() || ++n > 100) clearInterval(t); }, 20); }
+        })();
         /* Movily: оригінальні трейлери Лампи вимкнено (кнопка «Трейлер» на картці). Трейлери беруться з The Trailer Database (movily-trailers.js) */
         window.lampa_settings.disable_features = window.lampa_settings.disable_features || {};
         window.lampa_settings.disable_features.trailers = true;
@@ -168,7 +189,7 @@
     <script>
         var lampa_url     = '';
         var cache_version = 'movily-core-streams-v2';
-        var interface_cache_version = 'movily-shell-v53';
+        var interface_cache_version = 'movily-shell-v54';
             
         function urlJoin(base, add) {
             if (base.charAt(base.length - 1) !== '/') {
@@ -226,7 +247,7 @@
         function loadMovilyInterface() {
             if (window.__movily_interface_loaded) return
             window.__movily_interface_loaded = true
-            putScript('plugin/dist/moon-interface-v53.js?v=' + interface_cache_version, function () {}, function () { window.__movilyRevealInterface() })
+            putScript('plugin/dist/moon-interface-v54.js?v=' + interface_cache_version, function () {}, function () { window.__movilyRevealInterface() })
             /* Movily: некритичні плагіни вантажаться ПІСЛЯ показу інтерфейсу, у вільний час,
                щоб не конкурувати з першим екраном за мережу і процесор. */
             var later = function () {
