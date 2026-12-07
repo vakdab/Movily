@@ -164,7 +164,7 @@
     <script>
         var lampa_url     = '';
         var cache_version = 'movily-core-streams-v2';
-        var interface_cache_version = 'movily-shell-v50';
+        var interface_cache_version = 'movily-shell-v51';
             
         function urlJoin(base, add) {
             if (base.charAt(base.length - 1) !== '/') {
@@ -222,7 +222,7 @@
         function loadMovilyInterface() {
             if (window.__movily_interface_loaded) return
             window.__movily_interface_loaded = true
-            putScript('plugin/dist/moon-interface-v50.js?v=' + interface_cache_version, function () {}, function () { window.__movilyRevealInterface() })
+            putScript('plugin/dist/moon-interface-v51.js?v=' + interface_cache_version, function () {}, function () { window.__movilyRevealInterface() })
             /* Movily: картинка в картинці (pipfs), плаваюче вікно як на iPhone */
             putScript('plugin/dist/pipfs.js?v=' + cache_version, function () {}, function () {})
             /* Movily: джерело UAFresh та його AniTube/ASHDI resolver.
