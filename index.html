@@ -122,6 +122,15 @@
             if (!window.localStorage.getItem('tmdb_lang')) window.localStorage.setItem('tmdb_lang', 'uk');
             /* Movily: завжди мобільний веб-інтерфейс, на будь-якому пристрої, без TV-режиму */
             window.localStorage.setItem('is_true_mobile', 'true');
+            /* Movily: оригінальний інтерфейс Lampa. Шапку Movily, тему Snack TV, верхню панель і ліве меню вимкнено,
+               постерні налаштування (Налаштування > Інтерфейс > Постери та картки) лишаються. Один раз при переході. */
+            if (!window.localStorage.getItem('movily_native_ui_v1')) {
+                window.localStorage.setItem('movily_shell', 'false');
+                window.localStorage.setItem('stv_on', 'false');
+                window.localStorage.setItem('appletv_agnative_topnav_enabled', 'off');
+                window.localStorage.setItem('appletv_agnative_topnav_visible', 'off');
+                window.localStorage.setItem('movily_native_ui_v1', '1');
+            }
             /* Movily: прибрати плагіни, які раніше додавались автоматично (UAFree, UAFilms, NB557, L-vid, Showy); вручну додані не чіпаємо */
             (function () {
                 var AUTO = ['uafree.mooo.com', 'films.aartzz.pp.ua', 'nb557.github.io/plugins/free.js', 'showy.pro/online.js', 'wtch.ch'];
