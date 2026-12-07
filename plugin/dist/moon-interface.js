@@ -2231,7 +2231,8 @@
   }
   // ---- search
   function cssSearch(c) {
-    var t = c.t, B = c.B, tv = c.tv, glass = c.glass, MOVE = c.MOVE, r = [];
+    // Movily has its own search row; keep Lampa's legacy search screen on its base styles underneath it.
+    var t = c.t, B = 'html:not(.movily-shell) ' + c.B, tv = c.tv, glass = c.glass, MOVE = c.MOVE, r = [];
     // Apple (iOS / tvOS 26): the field is a glass capsule with a magnifier; recent searches are glass
     // capsules; the sources one segmented control (the chosen one white). Lampa's layout stays:
     // the field is .search__input on TVs (with Lampa's on-screen keyboard), the input of its keyboard
