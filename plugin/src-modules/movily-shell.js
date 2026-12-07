@@ -148,7 +148,6 @@
       'html.movily-shell .activity .scroll:not(.scroll--horizontal) > .scroll__content{padding-top:0!important}',
       'html.movily-shell body.stv-float-head .wrap__content{padding-top:var(--movily-top,0px)!important}',
       'html.movily-shell.movily-card-page body.stv-float-head .wrap__content{padding-top:0!important}',
-      'html.movily-shell body.search--open #movily-shell{display:none!important}',
       'html.movily-shell body.search--open .main-search .head-backward{display:none!important}',
       'html.movily-shell body.search--open .main-search .search-looking{display:none!important}',
       'html.movily-shell body.search--open .main-search .search__keypad{padding:12px 15px 0!important}',
