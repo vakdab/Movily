@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 OUT=dist/moon-interface.js
 python3 - <<'PY'
 order = ["movily-history-guard","movily-reset-player","lampa-mobile-apple","snack-defaults","snack-tv","snack-leftdock",
-         "snack-settings-merge","snack-settings-hide","streamings","movily-home-rails","movily-brand","episode-views","movily-smooth","movily-navfix","movily-trailers","movily-hide-continue","movily-episode-art","movily-player-next","movily-stream-url","movily-player-voices","movily-player-ui","movily-shell"]
+         "snack-settings-merge","snack-settings-hide","streamings","movily-home-rails","movily-brand","episode-views","movily-smooth","movily-navfix","movily-trailers","movily-hide-continue","movily-episode-art","movily-player-next","movily-stream-url","movily-player-voices","movily-player-ui","movily-shell","movily-perf"]
 css = ""
 head = """/*!
  * Moon / Snack TV interface for Lampa (single-file plugin).

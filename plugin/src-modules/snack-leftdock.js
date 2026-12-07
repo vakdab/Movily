@@ -7151,7 +7151,7 @@
 
       window.addEventListener('scroll', function () {
         if (activeCard) activeRect = activeCard.getBoundingClientRect();
-      }, true);
+      }, { capture: true, passive: true });
 
       window.addEventListener('resize', function () {
         if (activeCard) activeRect = activeCard.getBoundingClientRect();

@@ -297,9 +297,10 @@
       else if (!gone && hidden) { hidden = false; if (c.started) cmd(c, 'playVideo'); }
     }
     c.onScroll = function () { if (!raf) raf = requestAnimationFrame(apply); };
-    document.addEventListener('scroll', c.onScroll, true);
-    document.addEventListener('touchmove', c.onScroll, true);
-    document.addEventListener('wheel', c.onScroll, true);
+    var po = { capture: true, passive: true };
+    document.addEventListener('scroll', c.onScroll, po);
+    document.addEventListener('touchmove', c.onScroll, po);
+    document.addEventListener('wheel', c.onScroll, po);
     c.unScroll = function () {
       document.removeEventListener('scroll', c.onScroll, true);
       document.removeEventListener('touchmove', c.onScroll, true);
