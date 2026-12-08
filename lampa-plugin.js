@@ -1,43 +1,47 @@
 (function () {
     'use strict';
 
-    // Movily Player — стиль і модулі вбудованого плеєра для Lampa.
-    if (window.__movily_lampa_player_plugin) return;
-    window.__movily_lampa_player_plugin = true;
-
-    window.lampa_settings = window.lampa_settings || {};
-    window.lampa_settings.disable_features = window.lampa_settings.disable_features || {};
+    // Movily Player-only: тільки оформлення та функції вбудованого плеєра Lampa.
+    // Не підключає moon-interface, Snack TV, шапку, каталог або головну сторінку.
+    if (window.__movily_lampa_player_only) return;
+    window.__movily_lampa_player_only = true;
 
     var base = 'https://movily.cc.cd/';
     var files = [
-        'plugin/dist/moon-interface-v54.js?player-style-v1',
-        'plugin/dist/pipfs.js?player-style-v1',
-        'plugin/dist/movily-shaka.js?player-style-v1'
+        'plugin/src-modules/lampa-mobile-apple.js?player-only-v2',
+        'plugin/src-modules/movily-player-next.js?player-only-v2',
+        'plugin/src-modules/movily-stream-url.js?player-only-v2',
+        'plugin/src-modules/movily-player-voices.js?player-only-v2',
+        'plugin/src-modules/movily-player-ui.js?player-only-v2',
+        'plugin/dist/pipfs.js?player-only-v2',
+        'plugin/dist/movily-shaka.js?player-only-v2'
     ];
 
-    function load(src) {
-        if (document.querySelector('script[data-movily-player="' + src.split('?')[0] + '"]')) return;
+    function load(path) {
+        var key = path.split('?')[0];
+        if (document.querySelector('script[data-movily-player-only="' + key + '"]')) return;
         var script = document.createElement('script');
-        script.src = base + src;
+        script.src = base + path;
         script.async = false;
-        script.setAttribute('data-movily-player', src.split('?')[0]);
+        script.setAttribute('data-movily-player-only', key);
         (document.head || document.documentElement).appendChild(script);
     }
 
     function start() {
         files.forEach(load);
         window.MovilyPlayerPlugin = {
-            version: '2.0.0',
-            style: 'moon-interface',
+            version: '2.1.0',
+            mode: 'player-only',
+            interface: false,
+            catalog: false,
             pip: true,
             hls: 'shaka'
         };
     }
 
-    // Плагін може завантажитися до готовності Lampa, тому чекаємо appready.
-    if (window.appready || (window.Lampa && Lampa.Player && Lampa.PlayerVideo)) start();
-    else if (window.Lampa && Lampa.Listener) {
-        Lampa.Listener.follow('app', function (event) {
+    if (window.appready || (window.Lampa && window.Lampa.PlayerVideo)) start();
+    else if (window.Lampa && window.Lampa.Listener) {
+        window.Lampa.Listener.follow('app', function (event) {
             if (event.type === 'ready') start();
         });
         setTimeout(start, 1200);
