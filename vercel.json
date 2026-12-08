@@ -128,14 +128,16 @@
       ]
     }
   ],
-  "rewrites": [
-    {
-      "source": "/",
-      "destination": "/lampa-plugin.js"
-    },
-    {
-      "source": "/player",
-      "destination": "/player.html"
-    }
-  ]
+  "rewrites": {
+    "beforeFiles": [
+      {
+        "source": "/",
+        "destination": "/lampa-plugin.js"
+      },
+      {
+        "source": "/player",
+        "destination": "/player.html"
+      }
+    ]
+  }
 }
