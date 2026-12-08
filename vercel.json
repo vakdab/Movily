@@ -139,5 +139,12 @@
         "destination": "/player.html"
       }
     ]
-  }
+  },
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/lampa-plugin.js",
+      "permanent": false
+    }
+  ]
 }
