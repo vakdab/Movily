@@ -110,7 +110,7 @@
       ]
     },
     {
-      "source": "/",
+      "source": "/index.html",
       "headers": [
         {
           "key": "Cache-Control",
@@ -119,8 +119,12 @@
       ]
     },
     {
-      "source": "/index.html",
+      "source": "/",
       "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/javascript; charset=utf-8"
+        },
         {
           "key": "Cache-Control",
           "value": "public, max-age=0, must-revalidate"
@@ -130,10 +134,6 @@
   ],
   "rewrites": {
     "beforeFiles": [
-      {
-        "source": "/",
-        "destination": "/lampa-plugin.js"
-      },
       {
         "source": "/player",
         "destination": "/player.html"
