@@ -132,6 +132,10 @@
     {
       "source": "/",
       "destination": "/lampa-plugin.js"
+    },
+    {
+      "source": "/player",
+      "destination": "/player.html"
     }
   ]
 }
