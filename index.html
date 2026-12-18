@@ -98,9 +98,8 @@
         try {
             if (/[?&](card|component)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
         } catch (e) {}
-        /* Movily: без автоматичних і вбудованих плагінів: Lampa не вантажить розширення з акаунта та пам'яті, магазин і розділ «Розширення» вимкнені.
-           Інтерфейс (moon-interface.js) і PiP (pipfs.js) підключаються напряму нижче, на це не впливає. */
-        window.lampa_settings.plugins_use = false;
+        /* Movily: плагіни підключаються стандартним механізмом Lampa зі Storage.plugins. */
+        window.lampa_settings.plugins_use = true;
         window.lampa_settings.plugins_store = false;
         /* Movily: швидкий старт. Це статичний сайт, тому три «завантажувальні» запити до CUB (дзеркала, чорний
            список плагінів) тільки відтягують показ інтерфейсу на повільній мережі: плагіни вимкнено, дзеркала
@@ -140,18 +139,24 @@
                 window.localStorage.setItem('appletv_agnative_topnav_visible', 'off');
                 window.localStorage.setItem('movily_native_ui_v1', '1');
             }
-            /* Movily: прибрати плагіни, які раніше додавались автоматично (UAFree, UAFilms, NB557, L-vid, Showy); вручну додані не чіпаємо */
+            /* Movily: додати плагіни як звичайні Lampa-плагіни; код самих плагінів тут не виконується. */
             (function () {
-                var AUTO = ['uafree.mooo.com', 'films.aartzz.pp.ua', 'nb557.github.io/plugins/free.js', 'showy.pro/online.js', 'wtch.ch'];
+                var REQUIRED = [
+                    'https://uakino.ofreshoffresh.workers.dev/uakino.js',
+                    'http://wtch.ch/m'
+                ];
                 var list = JSON.parse(window.localStorage.getItem('plugins') || '[]');
-                if (Array.isArray(list)) {
-                    var out = list.filter(function (p) {
-                        var u = String(typeof p === 'string' ? p : (p && p.url) || '').toLowerCase();
-                        return !AUTO.some(function (a) { return u.indexOf(a) >= 0; });
+                if (!Array.isArray(list)) list = [];
+                REQUIRED.forEach(function (url) {
+                    var found = list.some(function (p) {
+                        return String(typeof p === 'string' ? p : (p && p.url) || '') === url;
                     });
-                    if (out.length !== list.length) window.localStorage.setItem('plugins', JSON.stringify(out));
-                }
-                window.localStorage.removeItem('moon_auto_plugins_added');
+                    if (!found) list.push({ url: url, status: 1 });
+                });
+                list = list.map(function (p) {
+                    return typeof p === 'string' ? { url: p, status: 1 } : p;
+                });
+                window.localStorage.setItem('plugins', JSON.stringify(list));
             })();
         } catch (e) {}
     </script>
@@ -269,9 +274,6 @@
                 /* Fluidity is vendored locally: no external UI dependency at runtime. */
                 'plugin/dist/fluidity.js?v=fluidity-0.4.7',
                 'plugin/src-modules/movily-hide-hero-watch.js?v=hero-watch-off-v1',
-                'plugin/dist/uafresh-movily.js?v=uafresh-local-v1',
-                /* wtch.ch/m is a loader; its online.js payload is vendored locally. */
-                'plugin/dist/wtch-online.js?v=wtch-local-v1',
                 'plugin/src-modules/lampa-mobile-apple.js?v=player-v1',
                 'plugin/src-modules/movily-player-next.js?v=player-v1',
                 'plugin/src-modules/movily-stream-url.js?v=player-v1',
