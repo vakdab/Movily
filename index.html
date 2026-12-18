@@ -12,7 +12,7 @@
     <meta property="og:image:type" content="image/png">
     <meta property="og:image" content="og.png">
 
-    <link rel="preload" href="app.min.js?v=movily-core-streams-v3" as="script">
+    <link rel="preload" href="app.min.js?v=movily-core-streams-v4" as="script">
     <link rel="preload" href="css/app.css?v=4.66" as="style">
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
     <link rel="dns-prefetch" href="https://image.tmdb.org">
@@ -100,7 +100,7 @@
         } catch (e) {}
         /* Movily: стандартна система плагінів Lampa — плагіни додаються вручну в налаштуваннях. */
         window.lampa_settings.plugins_use = true;
-        window.lampa_settings.plugins_store = false;
+        window.lampa_settings.plugins_store = true;
         /* Movily: швидкий старт. Це статичний сайт, тому три «завантажувальні» запити до CUB (дзеркала, чорний
            список плагінів) тільки відтягують показ інтерфейсу на повільній мережі: плагіни вимкнено, дзеркала
            не потрібні. Геолокацію (вмикає TMDB-проксі там, де TMDB закритий) лишаємо, але з коротким таймаутом. */
@@ -209,7 +209,7 @@
 
     <script>
         var lampa_url     = '';
-        var cache_version = 'movily-core-streams-v3';
+        var cache_version = 'movily-core-streams-v4';
         var interface_cache_version = 'movily-shell-v54';
 
         function urlJoin(base, add) {
