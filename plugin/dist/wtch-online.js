@@ -5019,7 +5019,9 @@ function createShowyRegularPayment(options) {
   function wtchInlineSourceBase() {
     try {
       if (window.ShowyMarketingRuntime && window.ShowyMarketingRuntime.sourceBase) {
-        return window.ShowyMarketingRuntime.sourceBase(wtchInlineOriginalBase);
+        var runtimeBase = window.ShowyMarketingRuntime.sourceBase(wtchInlineOriginalBase);
+        if (runtimeBase === wtchInlineOriginalBase) return wtchInlineProxyBase;
+        return runtimeBase;
       }
     } catch (e) {}
     return wtchInlineCachedBase() || wtchInlineProxyBase;
@@ -5029,7 +5031,7 @@ function createShowyRegularPayment(options) {
     url = String(url || '');
     try {
       if (window.ShowyMarketingRuntime && window.ShowyMarketingRuntime.rewriteSourceUrl) {
-        return window.ShowyMarketingRuntime.rewriteSourceUrl(url, wtchInlineOriginalBase);
+        url = window.ShowyMarketingRuntime.rewriteSourceUrl(url, wtchInlineOriginalBase);
       }
     } catch (e) {}
     var selected = wtchInlineSourceBase();
@@ -5349,7 +5351,7 @@ window.rch_nws[hostkey].Registry = function RchRegistry(client, startConnection)
       holidayOnly: true,
       movie: object.movie,
       scroll: scroll,
-      apiBase: 'http://91.84.121.159:8001',
+      apiBase: window.location.origin + '/wtch-api',
       proUrl: 'https://t.me/showybot?start=info'
     }) : null;
     var filter_sources = {};
