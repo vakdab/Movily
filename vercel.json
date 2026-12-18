@@ -112,6 +112,14 @@
   ],
   "rewrites": [
     {
+      "source": "/plugin-proxy/wtch-m.js",
+      "destination": "http://wtch.ch/m"
+    },
+    {
+      "source": "/online.js",
+      "destination": "http://wtch.ch/online.js"
+    },
+    {
       "source": "/player",
       "destination": "/player.html"
     }
