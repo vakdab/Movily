@@ -2685,13 +2685,12 @@
     all.each(function () { if (this.stv_unsel) { this.stv_unsel = false; this.classList.add('selector'); } });
     var main = box.children('.button--alc-auto:not(.hide)').first();
     if (!main.length) main = box.children('.button--priority:not(.hide)').first();
-    // Movily: Lampa's «Watch» capsule is not used, the sources are in the round row (liftSources)
-    main.addClass('stv-primary');
+    // Movily: hide Lampa's «Watch» capsule; playback sources remain available in the round row.
+    main.addClass('hide').removeClass('stv-primary');
     var sp = main.children('span')[0];
     if (sp && /S\d+E\d+/.test(sp.textContent)) sp.textContent = se(sp.textContent);
     var row = [];
     var add = function (sel) { var x = box.children(sel).not('.hide').not(main)[0]; if (x && row.indexOf(x) < 0) row.push(x); return !!x; };
-    if (main.length) row.push(main[0]);
     // Movily: the sources come first, then the rest (favourites, bell ...), «⋯» last
     box.children('.mv-src').not('.hide').each(function () { if (row.indexOf(this) < 0) row.push(this); });
     // the bell is always in the row: Lampa unhides it only when CUB answers, sometimes late or never
@@ -2707,6 +2706,7 @@
     row.push(more[0]);
     all = box.children('.full-start__button');
     all.each(function () {
+      if (this === main[0]) { this.classList.add('hide'); return; }
       if (row.indexOf(this) >= 0) return;
       this.classList.add('stv-more');
       if (this.classList.contains('selector')) { this.stv_unsel = true; this.classList.remove('selector'); }
