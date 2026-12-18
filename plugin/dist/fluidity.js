@@ -7742,7 +7742,7 @@
         var v = Lampa.Storage.get('mobui_online_cover', '');
         if (v === 'cover' || v === 'full' || v === 'trailer') return v;
         var old = Lampa.Storage.get('mobui_online_trailer', false);
-        return old === true || old === 'true' ? 'trailer' : 'cover';
+        return old === true || old === 'true' ? 'trailer' : 'full';
     }
 
     // Главная на телефоне: прокручивает её только палец. Lampa сама двигает страницу к «активному»
