@@ -4537,19 +4537,6 @@
         // Фильм (или сериал) ещё не вышел: даты нет или она позже сегодняшней
         upcoming: function (m, d) { return Trailers.upcoming(m, d); },
 
-        // Кнопка «Смотреть трейлер • 2:36»: первый ролик, который можно встроить, и его длительность
-        trailerTime: function (object) {
-            var st = object.mobuiOnline, self = this;
-            if (!st.trailerKey || st.trailerAsked) return;
-            st.trailerAsked = true;
-            var from = (st.trailerList || []).slice(Math.max(0, (st.trailerList || []).indexOf(st.trailerKey)));
-            Trailers.probe(from.length ? from : [st.trailerKey], function (key, dur) {
-                st.trailerKey = key;
-                st.trailerDur = dur || 0;
-                self.sync(object);
-            });
-        },
-
         autoFold: function (st, folders, srcName) {
             var m = st.movie || {};
             // внутри того же источника вернулись к списку — человек выбирает сам, не мешаем
@@ -4583,8 +4570,6 @@
             var list = st.trailerList || [];
             var i = list.indexOf(st.trailerKey);
             st.trailerKey = list[i + 1] || null;
-            st.trailerDur = 0;
-            st.trailerPlayDur = 0;
             return st.trailerKey;
         },
 
@@ -4720,7 +4705,6 @@
                 if (keys[0]) {
                     st.trailerKey = keys[0];
                     if (coverMode() === 'trailer') { st.trailer = keys[0]; self.fillCover(object); }
-                    else if (self.upcoming(m, st.details)) self.trailerTime(object);
                 }
                 st.trailerDone = true;
                 self.sync(object);
@@ -4743,7 +4727,6 @@
                             '<div class="mobui-online__badges"></div>' +
 
                             '<div class="mobui-online__bottom">' +
-                                '<div class="mobui-btn mobui-btn--white mobui-online__watch">' + icon('play') + '<span></span></div>' +
                                 '<div class="mobui-online__progress"></div>' +
                                 '<div class="mobui-online__favs"><div class="mobui-online__fav selector">' + icon('bookmark-16') + '</div></div>' +
                             '</div>' +
@@ -4810,15 +4793,6 @@
                 Lampa.Storage.set('mobui_online_view', st.view);
                 self.sync(object);
             });
-            onTap(head.find('.mobui-online__watch'), function () {
-                // ещё не вышел — трейлер в плеере Lampa, но со стартом без звука (иначе iPhone ждёт Play)
-                if (st.soon && st.trailerKey) {
-                    TrailerMute.play(st.trailerKey, st.movie.title || st.movie.name || '');
-                    return;
-                }
-                if (st.next) st.next.trigger('hover:enter');
-            });
-
             return head;
         },
 
@@ -4996,7 +4970,6 @@
                                 st.trailer = null;
                                 clearInterval(vis);
                                 window.removeEventListener('message', onMsg);
-                                head.find('.mobui-online__bottom').prepend(head.find('.mobui-online__watch'));
                                 head.find('.mobui-online__actions').remove();
                                 box.remove();
                                 head.removeClass('mobui-online--trailer');
@@ -5008,7 +4981,7 @@
                         var info = d && d.info;
                         if (!info) return;
                         var st0 = info.playerState;
-                        if (info.duration) { if (!st.trailerPlayDur) { st.trailerPlayDur = info.duration; if (st.soon) Online.sync(object); } dur = info.duration; }
+                        if (info.duration) dur = info.duration;
                         // пока ролик идёт под обложкой, для человека это загрузка — шкала стоит
                         // на точке, с которой он увидит видео
                         if (typeof info.currentTime === 'number' && dur) {
@@ -5131,7 +5104,7 @@
                     }, 700);
 
                     var book = $('<div class="mobui-online__book selector">' + icon('bookmark-16') + '</div>');
-                    head.find('.mobui-online__cover').append($('<div class="mobui-online__actions"></div>').append(head.find('.mobui-online__watch')).append(book));
+                    head.find('.mobui-online__cover').append($('<div class="mobui-online__actions"></div>').append(book));
                     var fav = function () { try { return Lampa.Favorite.check(m).book; } catch (e) { return false; } };
                     book.toggleClass('on', !!fav());
                     onTap(book, function () {
@@ -5678,38 +5651,6 @@
             }
             else head.find('.mobui-online__season small').text(items.length ? t('o_episodes').replace('{n}', items.length) : '');
 
-            // «Продолжить», если что-то уже смотрели. Фильм, начатый и не досмотренный, —
-            // «Продолжить» и время, где остановились
-            var mtl = null;
-            if (!tv) { try { mtl = Lampa.Timeline.watched(m, true); } catch (e) { } }
-            var mtime = mtl && mtl.time > 0 && !(mtl.duration > 0 && mtl.time / mtl.duration * 100 >= doneAt(mtl.duration / 60)) ? mtl.time : 0;
-            var watchLabel = t(lastSeen >= 0 || mtime ? 'o_continue' : 'watch');
-            if (mtime) watchLabel += ' ' + hms(mtime);
-            if (next && tv) {
-                var en = next.data('mobuiEp');
-                if (en) watchLabel += ' S' + (seasonNum || 1) + '•E' + en;
-            }
-            // Ещё не вышел: «Смотреть трейлер • 2:31» вместо «Смотреть»
-            st.soon = this.upcoming(m, st.details) && !!st.trailerKey;
-            if (st.soon) {
-                watchLabel = t('o_trailer_btn');
-                var tdur = st.trailerDur || (st.trailer && st.trailerPlayDur) || 0;
-                if (tdur) {
-                    tdur = Math.round(tdur);
-                    var th = Math.floor(tdur / 3600), tm = Math.floor(tdur % 3600 / 60), ts = tdur % 60;
-                    watchLabel += ' • ' + (th ? th + ':' + pad2(tm) : tm) + ':' + pad2(ts);
-                }
-            }
-            head.find('.mobui-online__watch span').text(watchLabel);
-            // Список ещё не пришёл (и это не «ничего не найдено») — кнопка скелетоном, а не пустое место
-            // (заглушка загрузки Lampac — тоже .online-empty, но без заголовка; «ничего нет» — с заголовком)
-            // варианты (папки) — это ответ источника, а не загрузка
-            var waiting = !items.length && !body.find('.online-empty__title').length && !folders.length;
-            var wbtn = head.find('.mobui-online__watch');
-            var wasSkel = wbtn.hasClass('mobui-skel-btn');
-            wbtn.toggleClass('mobui-skel-btn', waiting && !next && !st.soon).css('visibility', (next || waiting || st.soon) ? '' : 'hidden');
-            // со скелетона кнопка проявляется плавно, а не появляется рывком
-            if (wasSkel && !wbtn.hasClass('mobui-skel-btn')) { wbtn.removeClass('mobui-btn-in'); void wbtn[0].offsetWidth; wbtn.addClass('mobui-btn-in'); }
             head.find('.mobui-online__progress').text(tv && items.length ? t('o_watched').replace('{a}', watched).replace('{b}', items.length).replace('{c}', items.length - watched) : '');
 
             // Бейджи на обложке: качество, источник, озвучка
