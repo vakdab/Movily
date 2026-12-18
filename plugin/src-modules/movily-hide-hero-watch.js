@@ -9,7 +9,9 @@
     style.textContent = [
         'html body .mobui-hero__bottom > .mobui-hero__watch,',
         'html body .mobui-hero-skel__watch { display: none !important; visibility: hidden !important; }',
-        'html body .mobui-hero__bottom { justify-content: flex-end !important; }'
+        'html body .mobui-hero__bottom { justify-content: flex-end !important; }',
+        'html body .full-start-new__buttons > .button--play,',
+        'html body .full-start__buttons > .button--play { display: none !important; visibility: hidden !important; }'
     ].join('\n');
     (document.head || document.documentElement).appendChild(style);
 })();
