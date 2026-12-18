@@ -47,15 +47,6 @@
       ]
     },
     {
-      "source": "/plugin/dist/moon-interface-:file",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
-    {
       "source": "/app.min.js",
       "headers": [
         {
@@ -92,15 +83,6 @@
       ]
     },
     {
-      "source": "/plugin/dist/uafresh-movily.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600, stale-while-revalidate=86400"
-        }
-      ]
-    },
-    {
       "source": "/plugin/dist/movily-shaka.js",
       "headers": [
         {
@@ -122,29 +104,16 @@
       "source": "/",
       "headers": [
         {
-          "key": "Content-Type",
-          "value": "application/javascript; charset=utf-8"
-        },
-        {
           "key": "Cache-Control",
           "value": "public, max-age=0, must-revalidate"
         }
       ]
     }
   ],
-  "rewrites": {
-    "beforeFiles": [
-      {
-        "source": "/player",
-        "destination": "/player.html"
-      }
-    ]
-  },
-  "redirects": [
+  "rewrites": [
     {
-      "source": "/",
-      "destination": "/lampa-plugin.js",
-      "permanent": false
+      "source": "/player",
+      "destination": "/player.html"
     }
   ]
 }

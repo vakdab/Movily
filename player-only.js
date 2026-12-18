@@ -6,7 +6,7 @@
     if (window.__movily_lampa_player_only) return;
     window.__movily_lampa_player_only = true;
 
-    var base = 'https://movily.cc.cd/';
+    var base = new URL('.', document.baseURI).href;
     var files = [
         'plugin/src-modules/lampa-mobile-apple.js?player-only-v2',
         'plugin/src-modules/movily-player-next.js?player-only-v2',
