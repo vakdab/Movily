@@ -64,10 +64,20 @@
                 splashFinished = true;
                 revealWhenReady();
             }, 7000);
-            setTimeout(function () {
+            var splash = document.getElementById('movily-splash');
+            var finishSplash = function () {
+                if (splashFinished) return;
                 splashFinished = true;
                 revealWhenReady();
-            }, prefersReducedMotion ? 200 : 1300);
+            };
+            if (prefersReducedMotion) {
+                setTimeout(finishSplash, 200);
+            } else {
+                var fill = splash && splash.querySelector('.movily-splash__fill');
+                if (fill) fill.addEventListener('animationend', finishSplash, { once: true });
+                /* Safety fallback: logo pop + collapse + track + fill animation. */
+                setTimeout(finishSplash, 3800);
+            }
         })();
     </script>
 </head>
@@ -256,6 +266,8 @@
             if (window.__movily_player_loaded) return
             window.__movily_player_loaded = true
             var playerFiles = [
+                /* Fluidity is vendored locally: no external UI dependency at runtime. */
+                'plugin/dist/fluidity.js?v=fluidity-0.4.7',
                 'plugin/src-modules/lampa-mobile-apple.js?v=player-v1',
                 'plugin/src-modules/movily-player-next.js?v=player-v1',
                 'plugin/src-modules/movily-stream-url.js?v=player-v1',
