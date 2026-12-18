@@ -315,20 +315,7 @@
         return parts.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('<i class="mobui-sep"></i>');
     }
 
-    function openCard(card, force) {
-        Lampa.Activity.push({
-            mobui_card: !!force,
-            url: '',
-            component: 'full',
-            id: card.id,
-            method: isSeries(card) ? 'tv' : 'movie',
-            card: card,
-            source: card.source || Lampa.Storage.field('source')
-        });
-    }
-
-    // «Смотреть»: сразу онлайн-просмотр Lampac (как кнопка «Онлайн» на странице фильма),
-    // если онлайн-плагина нет — открываем страницу фильма
+    // «Смотреть»: сразу переход к онлайн-просмотру; штатную страницу фильма Lampa не открываем.
     // Кнопки карточки фильма Lampa без самой карточки. Плагины (Lampac, UAFresh и др.) добавляют свои
     // кнопки по событию «full: complite» в разметку страницы фильма. Отдаём им невидимую заготовку
     // с теми же контейнерами — они вставляют туда кнопки с рабочими обработчиками, и мы нажимаем нужную.
@@ -423,17 +410,14 @@
         }
     };
 
-    // Тап по карточке фильма/сериала: вместо промежуточной страницы Lampa — то же, что «Смотреть».
-    // Перехватываем открытие страницы фильма (component: 'full') в одном месте — так работает для
-    // карточек на главной, в поиске, в «Похожих», в списках Lampa и у других плагинов
+    // Тап по карточке фильма/сериала: вместо страницы фильма Lampa открываем Fluidity watch flow.
+    // Перехватываем movie/TV component: 'full' централизованно для главной, поиска и списков.
     var TapWatch = {
-        on: function () { return Lampa.Storage.get('mobui_tap', 'watch') !== 'card'; },
         init: function () {
-            var self = this;
             var push = Lampa.Activity.push;
             Lampa.Activity.push = function (obj) {
                 try {
-                    if (obj && obj.component === 'full' && !obj.mobui_card && self.on()) {
+                    if (obj && obj.component === 'full' && (obj.method === 'movie' || obj.method === 'tv')) {
                         var card = obj.card;
                         if (card && card.id && (card.title || card.name || card.original_title || card.original_name)) {
                             if (!card.source && obj.source) card.source = obj.source;
@@ -496,11 +480,11 @@
         var onlineName = onlineComponents()[0] || '';
         var hasOnline = !!onlineName;
 
-        // Онлайна Lampac нет (другой сервер) — открываем UAFresh в нашем виде, если он подключён,
-        // и только потом страницу фильма Lampa
+        // Без онлайн-источника не открываем штатную страницу фильма Lampa.
         if (!hasOnline) {
             if (act !== 'uafresh' && CardActions.run(m, 'uafresh')) return;
-            return openCard(card, true);
+            Toast.show('Немає підключеного джерела для перегляду');
+            return;
         }
 
         // «Вы интересовались» — с чистой карточки, до того как Lampa допишет в неё заглушки
@@ -2991,7 +2975,7 @@
                         });
                     });
                 }
-                onTap(slide.find('.mobui-hero__poster img'), function () { openCard(card); });
+                onTap(slide.find('.mobui-hero__poster img'), function () { watchOnline(card); });
                 onTap(slide.find('.mobui-hero__book'), function () {
                     try { Lampa.Favorite.toggle('book', card); } catch (e) { }
                     self.state(slide, card);
@@ -3284,10 +3268,6 @@
                 param: { name: 'mobui_hero', type: 'trigger', default: true },
                 field: { name: t('hero'), description: t('hero_descr') },
                 onChange: function () { Hero.toggle(); }
-            });
-            add({
-                param: { name: 'mobui_tap', type: 'select', values: { watch: t('tap_watch'), card: t('tap_card') }, default: 'watch' },
-                field: { name: t('tap'), description: t('tap_descr') }
             });
             add({
                 param: { name: 'mobui_quality', type: 'trigger', default: true },
