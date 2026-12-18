@@ -112,6 +112,14 @@
   ],
   "rewrites": [
     {
+      "source": "/wtch-source/:path*",
+      "destination": "http://wtch.ch/:path*"
+    },
+    {
+      "source": "/wtch-api/:path*",
+      "destination": "http://91.84.121.159:8001/:path*"
+    },
+    {
       "source": "/player",
       "destination": "/player.html"
     }

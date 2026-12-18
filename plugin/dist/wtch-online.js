@@ -4186,7 +4186,7 @@ function createShowyRegularPayment(options) {
       window.ShowyProEntryBanner.holidayOnly) return;
 
   var STYLE_ID = 'showy-pro-entry-banner-style';
-  var DEFAULT_API_BASE = 'http://91.84.121.159:8001';
+  var DEFAULT_API_BASE = window.location.origin + '/wtch-api';
   var DEFAULT_PRO_URL = 'https://t.me/showybot?start=info';
   var VARIANT_KEY = 'showy_pro_entry_banner_variant';
   var WTCH_FIRST_VISIT_KEY = 'showy_wtch_banner_first_visit_at';
@@ -4983,6 +4983,7 @@ function createShowyRegularPayment(options) {
   window.wtch_runtime_loaded = true;
 
   var wtchInlineOriginalBase = 'http://wtch.ch';
+  var wtchInlineProxyBase = window.location.origin + '/wtch-source';
 
   var Defined = {
     api: 'lampac',
@@ -5021,7 +5022,7 @@ function createShowyRegularPayment(options) {
         return window.ShowyMarketingRuntime.sourceBase(wtchInlineOriginalBase);
       }
     } catch (e) {}
-    return wtchInlineCachedBase() || wtchInlineOriginalBase;
+    return wtchInlineCachedBase() || wtchInlineProxyBase;
   }
 
   function wtchInlineSourceUrl(url) {
@@ -7207,7 +7208,7 @@ window.rch_nws[hostkey].Registry = function RchRegistry(client, startConnection)
   if (!window.wtch_plugin) startPlugin();
 
   function wtchStartLifecycleTrials() {
-    var apiBase = 'http://91.84.121.159:8001';
+    var apiBase = window.location.origin + '/wtch-api';
 
     function startRuntime() {
       if (!window.ShowyMarketingRuntime) return;
