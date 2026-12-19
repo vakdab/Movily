@@ -490,9 +490,9 @@
         // «Вы интересовались» — с чистой карточки, до того как Lampa допишет в неё заглушки
         try { Continue.open(card); } catch (e) { }
 
-        // «Постер на всю ширину»: постер без текста начинаем грузить ещё до открытия страницы
+        // «Постер на всю ширину»: заранее загружаем только постер, найденный через TMDB Images API
         if (coverMode() === 'full') {
-            try { Art.poster(card, function (p) { var src = p || card.poster_path; if (src) (new Image()).src = tmdbImg(src, 'w780'); }); } catch (e) { }
+            try { Art.poster(card, function (p) { if (p) (new Image()).src = tmdbImg(p, 'w780'); }); } catch (e) { }
         }
 
         var movie = $.extend({}, card);
@@ -5139,7 +5139,7 @@
             var logo = head.find('.mobui-online__logo');
             var list = art.backdrops && art.backdrops.length ? art.backdrops : (m.backdrop_path ? [m.backdrop_path] : []);
             if (head.hasClass('mobui-online--full')) {
-                // постер без текста (название и так ниже); нет такого — обычный постер.
+                // Используем только постер из TMDB Images API; название выводится отдельно ниже.
                 // Пока не знаем, есть ли он, картинку не ставим — чтобы потом не подменять
                 if (!st.art) return;
                 if (art.poster === undefined) {
@@ -5147,7 +5147,7 @@
                     if (!st.posterAsked) { st.posterAsked = true; Art.poster(m, function () { self.fillCover(object); }); }
                     return;
                 }
-                list = art.poster ? [art.poster] : (m.poster_path ? [m.poster_path] : list);
+                list = art.poster ? [art.poster] : list;
             }
             if (list.length && !img.attr('src')) {
                 img.on('load', function () { img.addClass('loaded'); });
