@@ -777,7 +777,7 @@
     window.__movily_streamings_title = tr('title');
     if (!Lampa.ContentRows || !Lampa.ContentRows.add) return;
     Lampa.ContentRows.add({
-      index: 1,
+      index: 3,
       name: 'movily_streamings_row',
       title: tr('title'),
       screen: ['main'],
@@ -875,7 +875,8 @@
   function moveStreamingRowAfterContinue() {
     if (!document.querySelectorAll) return;
     var title = String(window.__movily_streamings_title || '').replace(/\s+/g, ' ').trim();
-    if (!title) return;
+    var continueTitle = '';
+    try { continueTitle = String(Lampa.Lang.translate('title_continue') || '').replace(/\s+/g, ' ').trim(); } catch (e) {}
     var bodies = document.querySelectorAll('.scroll__body');
     Array.prototype.forEach.call(bodies, function (body) {
       var rows = body.children;
@@ -883,9 +884,12 @@
       var continueRow = null;
       for (var i = 0; i < rows.length; i++) {
         var row = rows[i];
-        if (row.classList && row.classList.contains('mobui-own-continue')) continueRow = row;
+        if (!row.classList || !row.classList.contains('items-line')) continue;
+        if (row.classList.contains('mobui-own-continue')) continueRow = row;
         var heading = row.querySelector && row.querySelector('.items-line__title');
-        if (heading && String(heading.textContent || '').replace(/\s+/g, ' ').trim() === title) streamRow = row;
+        var headingText = heading ? String(heading.textContent || '').replace(/\s+/g, ' ').trim() : '';
+        if ((row.querySelector('.card--studio') || (title && headingText === title))) streamRow = row;
+        if (!continueRow && continueTitle && headingText === continueTitle) continueRow = row;
       }
       if (!streamRow || !continueRow || streamRow === continueRow || continueRow.parentNode !== body) return;
       if (continueRow.nextElementSibling !== streamRow) body.insertBefore(streamRow, continueRow.nextElementSibling);
@@ -896,7 +900,7 @@
     moveStreamingRowAfterContinue();
     if (!window.MutationObserver || !document.body || window.__movily_streaming_order_observer) return;
     var timer = 0;
-    var observer = new MutationObserver(function () {
+    var observer = new window.MutationObserver(function () {
       if (timer) return;
       timer = setTimeout(function () {
         timer = 0;
