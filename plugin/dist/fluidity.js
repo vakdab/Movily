@@ -28,11 +28,16 @@
     }
 
     function t(key) {
-        var posterQualityLabels = {
+        var customLabels = {
             poster_quality: { ru: 'Качество постера', uk: 'Якість постера', en: 'Poster quality' },
-            poster_quality_descr: { ru: 'Размер постера в полноширинной обложке', uk: 'Розмір постера в обкладинці на всю ширину', en: 'Poster size for the full-width cover' }
+            poster_quality_descr: { ru: 'Размер постера в полноширинной обложке', uk: 'Розмір постера в обкладинці на всю ширину', en: 'Poster size for the full-width cover' },
+            continue_poster: { ru: 'Кадр в «Продолжить просмотр»', uk: 'Кадр у «Продовжити перегляд»', en: 'Frame in Continue watching' },
+            continue_poster_descr: { ru: 'Выберите постоянный кадр; выбор не будет меняться при повторном входе', uk: 'Виберіть постійний кадр — він не змінюватиметься при повторному вході', en: 'Choose a fixed frame; it will stay the same when you re-enter' },
+            continue_frame_1: { ru: 'Кадр 1', uk: 'Кадр 1', en: 'Frame 1' },
+            continue_frame_2: { ru: 'Кадр 2', uk: 'Кадр 2', en: 'Frame 2' },
+            continue_frame_3: { ru: 'Кадр 3', uk: 'Кадр 3', en: 'Frame 3' }
         };
-        if (posterQualityLabels[key]) return posterQualityLabels[key][lang()];
+        if (customLabels[key]) return customLabels[key][lang()];
         return I18N[lang()][key] || I18N.en[key] || I18N.ru[key] || key;
     }
 
@@ -1794,10 +1799,18 @@
                 if (art.genre && meta.length && !cardGenre(data)) meta.html(metaLine([art.genre, cardYear(data)])).show();
 
                 var list = art.backdrops.length ? art.backdrops : (data.backdrop_path ? [data.backdrop_path] : []);
-                // Кадр выбираем случайно один раз за запуск: при новой отрисовке карточки — тот же
+                // Для «Продолжить» кадр фиксированный из настроек, для остальных рядов — один случайный за запуск.
                 var key = (isSeries(data) ? 'tv' : 'movie') + '_' + data.id;
-                var pick = Cards.widePick[key];
-                if (pick === undefined || pick >= list.length) pick = Cards.widePick[key] = Math.floor(Math.random() * list.length);
+                var pick;
+                if (data.mobui_continue) {
+                    var frameChoice = Lampa.Storage.get('mobui_continue_poster', 'first');
+                    var frameIndex = { first: 0, second: 1, third: 2 }[frameChoice];
+                    if (frameIndex === undefined) frameIndex = 0;
+                    pick = list.length ? Math.min(frameIndex, list.length - 1) : 0;
+                } else {
+                    pick = Cards.widePick[key];
+                    if (pick === undefined || pick >= list.length) pick = Cards.widePick[key] = Math.floor(Math.random() * list.length);
+                }
                 if (list.length) Cards.setShown(img, tmdbImg(list[pick], 'w780'));
                 if (art.logo) {
                     var lsrc = tmdbImg(art.logo, 'w500');
@@ -3297,6 +3310,10 @@
             add({
                 param: { name: 'mobui_quality', type: 'trigger', default: true },
                 field: { name: t('quality'), description: t('quality_descr') }
+            });
+            add({
+                param: { name: 'mobui_continue_poster', type: 'select', values: { first: t('continue_frame_1'), second: t('continue_frame_2'), third: t('continue_frame_3') }, default: 'first' },
+                field: { name: t('continue_poster'), description: t('continue_poster_descr') }
             });
 
             // ---- Онлайн ----
