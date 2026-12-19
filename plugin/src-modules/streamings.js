@@ -773,15 +773,37 @@
   function open(s) {
     Lampa.Activity.push({ url: '', title: s.name, component: 'studios_main', service_id: s.id, page: 1 });
   }
+  function homeContinueIndex(params) {
+    var hero = 'true';
+    try { hero = Lampa.Storage.get('mobui_hero', 'true'); } catch (e) {}
+    if (hero === true || hero === 'true') return 1;
+
+    var hasRecomend = false;
+    try {
+      if (!(params && params.url == 'anime')) {
+        var enabled = Lampa.Storage.get('content_rows_recomend_watch', 'true');
+        var all = Lampa.Storage.get('recomends_list', '[]') || [];
+        var history = Lampa.Favorite.get({ type: 'history' }) || [];
+        if (enabled !== false && enabled !== 'false' && Array.isArray(all)) {
+          hasRecomend = all.some(function (item) {
+            return item && !(item.number_of_seasons || item.first_air_date) && !history.some(function (watched) { return watched.id == item.id; });
+          });
+        }
+      }
+    } catch (e) {}
+    return hasRecomend ? 3 : 2;
+  }
+
   function addRow() {
     window.__movily_streamings_title = tr('title');
     if (!Lampa.ContentRows || !Lampa.ContentRows.add) return;
     Lampa.ContentRows.add({
-      index: 3,
+      index: 1,
       name: 'movily_streamings_row',
       title: tr('title'),
       screen: ['main'],
-      call: function () {
+      call: function (params) {
+        this.index = homeContinueIndex(params);
         return function (callback) {
           var items = SERVICES.map(function (s) {
             return {
@@ -872,51 +894,11 @@
     return comp;
   }
 
-  function moveStreamingRowAfterContinue() {
-    if (!document.querySelectorAll) return;
-    var title = String(window.__movily_streamings_title || '').replace(/\s+/g, ' ').trim();
-    var continueTitle = '';
-    try { continueTitle = String(Lampa.Lang.translate('title_continue') || '').replace(/\s+/g, ' ').trim(); } catch (e) {}
-    var bodies = document.querySelectorAll('.scroll__body');
-    Array.prototype.forEach.call(bodies, function (body) {
-      var rows = body.children;
-      var streamRow = null;
-      var continueRow = null;
-      for (var i = 0; i < rows.length; i++) {
-        var row = rows[i];
-        if (!row.classList || !row.classList.contains('items-line')) continue;
-        if (row.classList.contains('mobui-own-continue')) continueRow = row;
-        var heading = row.querySelector && row.querySelector('.items-line__title');
-        var headingText = heading ? String(heading.textContent || '').replace(/\s+/g, ' ').trim() : '';
-        if ((row.querySelector('.card--studio') || (title && headingText === title))) streamRow = row;
-        if (!continueRow && continueTitle && headingText === continueTitle) continueRow = row;
-      }
-      if (!streamRow || !continueRow || streamRow === continueRow || continueRow.parentNode !== body) return;
-      if (continueRow.nextElementSibling !== streamRow) body.insertBefore(streamRow, continueRow.nextElementSibling);
-    });
-  }
-
-  function watchHomeOrder() {
-    moveStreamingRowAfterContinue();
-    if (!window.MutationObserver || !document.body || window.__movily_streaming_order_observer) return;
-    var timer = 0;
-    var observer = new window.MutationObserver(function () {
-      if (timer) return;
-      timer = setTimeout(function () {
-        timer = 0;
-        moveStreamingRowAfterContinue();
-      }, 60);
-    });
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-    window.__movily_streaming_order_observer = observer;
-  }
-
   function start() {
     addCss();
     Lampa.Component.add('studios_main', StudiosMain);
     Lampa.Component.add('studios_view', StudiosView);
     addRow();
-    watchHomeOrder();
   }
   start();
 })();
