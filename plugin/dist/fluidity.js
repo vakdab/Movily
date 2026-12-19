@@ -28,7 +28,17 @@
     }
 
     function t(key) {
+        var posterQualityLabels = {
+            poster_quality: { ru: 'Качество постера', uk: 'Якість постера', en: 'Poster quality' },
+            poster_quality_descr: { ru: 'Размер постера в полноширинной обложке', uk: 'Розмір постера в обкладинці на всю ширину', en: 'Poster size for the full-width cover' }
+        };
+        if (posterQualityLabels[key]) return posterQualityLabels[key][lang()];
         return I18N[lang()][key] || I18N.en[key] || I18N.ru[key] || key;
+    }
+
+    function posterQuality() {
+        var v = Lampa.Storage.get('mobui_poster_quality', 'w780');
+        return ['w185', 'w342', 'w500', 'w780', 'original'].indexOf(v) >= 0 ? v : 'w780';
     }
 
     function icon(name) {
@@ -490,9 +500,9 @@
         // «Вы интересовались» — с чистой карточки, до того как Lampa допишет в неё заглушки
         try { Continue.open(card); } catch (e) { }
 
-        // «Постер на всю ширину»: заранее загружаем только постер, найденный через TMDB Images API
+        // «Постер на всю ширину»: заранее загружаем постер Fluidity в выбранном размере
         if (coverMode() === 'full') {
-            try { Art.poster(card, function (p) { if (p) (new Image()).src = tmdbImg(p, 'w780'); }); } catch (e) { }
+            try { Art.poster(card, function (p) { var src = p || card.poster_path; if (src) (new Image()).src = tmdbImg(src, posterQuality()); }); } catch (e) { }
         }
 
         var movie = $.extend({}, card);
@@ -1934,10 +1944,8 @@
                 };
                 try {
                     Lampa.Api.sources.tmdb.get(method, {}, function (json) {
-                        var posters = json.posters || [];
-                        var list = posters.filter(function (b) { return !b.iso_639_1; });
-                        var picked = list[0] || posters[0];
-                        done(picked ? picked.file_path : '');
+                        var list = (json.posters || []).filter(function (b) { return !b.iso_639_1; });
+                        done(list.length ? list[0].file_path : '');
                     }, function () { done(''); });
                 } catch (e) { done(''); }
             });
@@ -1979,9 +1987,7 @@
                     if (!backs.length) backs = images.backdrops || [];
 
                     // Постер без текста — для обложки «Полный кавер» на странице онлайна
-                    var allPosters = images.posters || [];
-                    var neutralPosters = allPosters.filter(function (b) { return !b.iso_639_1; });
-                    var poster = neutralPosters[0] || allPosters[0];
+                    var posters = (images.posters || []).filter(function (b) { return !b.iso_639_1; });
 
                     // Местный фильм или сериал (логотипа нет или он только на языке оригинала) — берём
                     // кадры TMDB, где название уже нарисовано, на языке интерфейса или оригинала
@@ -2005,7 +2011,7 @@
                         backdrops: (titled.length ? titled : backs).slice(0, 3).map(function (b) { return b.file_path; }),
                         titled: titled.length > 0,
                         ti: 2,
-                        poster: poster ? poster.file_path : '',
+                        poster: posters.length ? posters[0].file_path : '',
                         logo: logo,
                         lo: 1,
                         genre: json.genres && json.genres.length ? json.genres[0].name : '',
@@ -3298,6 +3304,10 @@
             add({
                 param: { name: 'mobui_online_cover', type: 'select', values: { cover: t('oc_cover'), full: t('oc_full'), trailer: t('oc_trailer') }, default: coverMode() },
                 field: { name: t('oc'), description: t('oc_descr') }
+            });
+            add({
+                param: { name: 'mobui_poster_quality', type: 'select', values: { w185: '185 px', w342: '342 px', w500: '500 px', w780: '780 px', original: t('o_original') }, default: posterQuality() },
+                field: { name: t('poster_quality'), description: t('poster_quality_descr') }
             });
             add({
                 param: { name: 'mobui_trailer_lang', type: 'select', values: { auto: t('tl_auto'), ru: 'Русский', uk: 'Українська', en: 'English' }, default: 'auto' },
@@ -5139,7 +5149,7 @@
             var logo = head.find('.mobui-online__logo');
             var list = art.backdrops && art.backdrops.length ? art.backdrops : (m.backdrop_path ? [m.backdrop_path] : []);
             if (head.hasClass('mobui-online--full')) {
-                // Используем только постер из TMDB Images API; название выводится отдельно ниже.
+                // Постер Fluidity; если чистого постера нет, используем обычный постер карточки.
                 // Пока не знаем, есть ли он, картинку не ставим — чтобы потом не подменять
                 if (!st.art) return;
                 if (art.poster === undefined) {
@@ -5147,11 +5157,11 @@
                     if (!st.posterAsked) { st.posterAsked = true; Art.poster(m, function () { self.fillCover(object); }); }
                     return;
                 }
-                list = art.poster ? [art.poster] : list;
+                list = art.poster ? [art.poster] : (m.poster_path ? [m.poster_path] : list);
             }
             if (list.length && !img.attr('src')) {
                 img.on('load', function () { img.addClass('loaded'); });
-                img.attr('src', tmdbImg(list[0], 'w780'));
+                img.attr('src', tmdbImg(list[0], head.hasClass('mobui-online--full') ? posterQuality() : 'w780'));
                 // Меш-градиент фона — из той же обложки
                 st.bg = tmdbImg(list[0], 'w500');
                 if (head.hasClass('mobui-online--full')) Bg.solid(st.bg);
