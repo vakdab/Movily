@@ -1747,6 +1747,13 @@
             // Кадр — случайный из первых трёх на TMDB (без текста), по центру — логотип
             var img = $('<img class="mobui-card mobui-wide-img" />');
             var logo = $('<img class="mobui-card mobui-wide-logo" />');
+            var titleText = data.title || data.name || data.original_title || data.original_name || '';
+            var titleFallback = $('<div class="mobui-wide-title-fallback"></div>').text(titleText).css({
+                position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)',
+                zIndex: 3, display: 'none', maxWidth: '82%', color: '#fff', textAlign: 'center',
+                font: '700 20px/1.15 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif',
+                textShadow: '0 2px 12px rgba(0,0,0,.9)', pointerEvents: 'none'
+            });
 
             img.on('load', function () { img.addClass('loaded'); });
             logo.on('load', function () {
@@ -1762,11 +1769,14 @@
                     var src = logo.attr('src');
                     logo[0].removeAttribute('crossorigin');
                     logo.attr('src', src);
+                } else if (titleText) {
+                    titleFallback.show();
                 }
             });
 
             view.prepend(img);
             view.append(logo);
+            view.append(titleFallback);
 
             Art.get(data, function (art) {
                 // Жанр перед годом (в истории Lampa жанров нет)
@@ -1783,6 +1793,11 @@
                     var lsrc = tmdbImg(art.logo, 'w500');
                     if (Cards.logoLight[lsrc]) logo.addClass('mobui-wide-logo--light');
                     Cards.setShown(logo, lsrc);
+                    titleFallback.hide();
+                } else if (!art.titled && titleText) {
+                    titleFallback.show();
+                } else {
+                    titleFallback.hide();
                 }
             });
 
@@ -1919,8 +1934,10 @@
                 };
                 try {
                     Lampa.Api.sources.tmdb.get(method, {}, function (json) {
-                        var list = (json.posters || []).filter(function (b) { return !b.iso_639_1; });
-                        done(list.length ? list[0].file_path : '');
+                        var posters = json.posters || [];
+                        var list = posters.filter(function (b) { return !b.iso_639_1; });
+                        var picked = list[0] || posters[0];
+                        done(picked ? picked.file_path : '');
                     }, function () { done(''); });
                 } catch (e) { done(''); }
             });
@@ -1962,7 +1979,9 @@
                     if (!backs.length) backs = images.backdrops || [];
 
                     // Постер без текста — для обложки «Полный кавер» на странице онлайна
-                    var posters = (images.posters || []).filter(function (b) { return !b.iso_639_1; });
+                    var allPosters = images.posters || [];
+                    var neutralPosters = allPosters.filter(function (b) { return !b.iso_639_1; });
+                    var poster = neutralPosters[0] || allPosters[0];
 
                     // Местный фильм или сериал (логотипа нет или он только на языке оригинала) — берём
                     // кадры TMDB, где название уже нарисовано, на языке интерфейса или оригинала
@@ -1986,7 +2005,7 @@
                         backdrops: (titled.length ? titled : backs).slice(0, 3).map(function (b) { return b.file_path; }),
                         titled: titled.length > 0,
                         ti: 2,
-                        poster: posters.length ? posters[0].file_path : '',
+                        poster: poster ? poster.file_path : '',
                         logo: logo,
                         lo: 1,
                         genre: json.genres && json.genres.length ? json.genres[0].name : '',
