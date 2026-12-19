@@ -745,15 +745,16 @@
     st.id = 'movily-streamings-css';
     var S = 'body .card.card--studio';
     st.textContent = [
-      S + '{width:12em!important;height:6.75em!important;min-width:0!important;padding:0!important;margin-right:.9em!important;background:#f5f7fa!important;border-radius:.8em!important;display:flex!important;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06);transition:transform .18s ease-out,box-shadow .18s ease-out}',
+      S + '{flex:0 0 14em!important;width:14em!important;min-width:14em!important;max-width:14em!important;height:7.875em!important;min-height:7.875em!important;max-height:7.875em!important;padding:0!important;margin-right:.9em!important;background:#f5f7fa!important;border-radius:.8em!important;display:flex!important;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06);transition:transform .18s ease-out,box-shadow .18s ease-out}',
       S + '.focus{transform:scale(1.06);box-shadow:0 0 18px rgba(255,255,255,.9);z-index:10}',
       S + ' .card__view{width:100%!important;height:100%!important;padding:.6em!important;margin:0!important;box-sizing:border-box!important;display:block!important;position:relative;background:none!important;border-radius:0!important;box-shadow:none!important}',
       S + ' .card__view:after,' + S + ' .card__view:before{display:none!important}',
       S + ' .card__img,' + S + ' .card__icons,' + S + ' .card__vote,' + S + ' .card__age,' + S + ' .card__type,' + S + ' .card__title,' + S + ' .card__promo,' + S + ' .card__marker,' + S + ' .nfx-card-overlay{display:none!important}',
+      S + ' .mobui-card{display:none!important}',
       '.studio-logo-wrap{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}',
-      '.studio-logo-img{display:flex;align-items:center;justify-content:center;width:70%;height:55%}',
+      '.studio-logo-img{display:flex;align-items:center;justify-content:center;width:78%;height:62%}',
       '.studio-logo-img svg{max-width:100%;max-height:100%;width:100%;height:100%}',
-      '.studio-name-under-logo{font-size:.85em;font-weight:600;color:#000;text-align:center;margin-top:.5em;width:100%}',
+      '.studio-name-under-logo{font-size:.95em;font-weight:600;color:#000;text-align:center;margin-top:.5em;width:100%}',
       'body .studios_main .card--wide,body .studios_view .card--wide{width:18.3em!important}',
       '.studios_view .category-full{padding-top:1em}'
     ].join('\n');
@@ -871,11 +872,47 @@
     return comp;
   }
 
+  function moveStreamingRowAfterContinue() {
+    if (!document.querySelectorAll) return;
+    var title = String(window.__movily_streamings_title || '').replace(/\s+/g, ' ').trim();
+    if (!title) return;
+    var bodies = document.querySelectorAll('.scroll__body');
+    Array.prototype.forEach.call(bodies, function (body) {
+      var rows = body.children;
+      var streamRow = null;
+      var continueRow = null;
+      for (var i = 0; i < rows.length; i++) {
+        var row = rows[i];
+        if (row.classList && row.classList.contains('mobui-own-continue')) continueRow = row;
+        var heading = row.querySelector && row.querySelector('.items-line__title');
+        if (heading && String(heading.textContent || '').replace(/\s+/g, ' ').trim() === title) streamRow = row;
+      }
+      if (!streamRow || !continueRow || streamRow === continueRow || continueRow.parentNode !== body) return;
+      if (continueRow.nextElementSibling !== streamRow) body.insertBefore(streamRow, continueRow.nextElementSibling);
+    });
+  }
+
+  function watchHomeOrder() {
+    moveStreamingRowAfterContinue();
+    if (!window.MutationObserver || !document.body || window.__movily_streaming_order_observer) return;
+    var timer = 0;
+    var observer = new MutationObserver(function () {
+      if (timer) return;
+      timer = setTimeout(function () {
+        timer = 0;
+        moveStreamingRowAfterContinue();
+      }, 60);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    window.__movily_streaming_order_observer = observer;
+  }
+
   function start() {
     addCss();
     Lampa.Component.add('studios_main', StudiosMain);
     Lampa.Component.add('studios_view', StudiosView);
     addRow();
+    watchHomeOrder();
   }
   start();
 })();
