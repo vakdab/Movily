@@ -4463,6 +4463,25 @@
                 }
             } catch (e) { }
 
+            if (/[?&]mobuidbg=1/.test(location.search)) {
+                var dbgBox = document.createElement('pre');
+                dbgBox.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:rgba(0,0,0,.85);color:#0f0;font:11px monospace;max-width:100vw;white-space:pre-wrap;padding:4px;pointer-events:none';
+                document.body.appendChild(dbgBox);
+                setInterval(function () {
+                    try {
+                        var a = Lampa.Activity.active();
+                        var o = a && a.activity && a.activity.render ? $(a.activity.render()) : $();
+                        dbgBox.textContent = 'comp=' + (a && a.component) + ' onl=' + isOnlineComponent(a && a.component) +
+                            ' filt=' + !!(a && a.mobuiFilter) + ' st=' + !!(a && a.mobuiOnline) +
+                            ' full=' + o.find('.online-prestige--full').length + ' pr=' + o.find('.online-prestige').length +
+                            ' expl=' + o.find('.explorer__files-body').length + ' sb=' + o.find('.explorer__files-body .scroll__body').length +
+                            ' bodycls=' + document.body.className.replace(/\s+/g, ' ').slice(0, 120) +
+                            ' sort=' + (a && a.mobuiFilter ? JSON.stringify(a.mobuiFilter.get('sort')).slice(0, 80) : '-') +
+                            ' filter=' + (a && a.mobuiFilter ? JSON.stringify(a.mobuiFilter.get('filter')).slice(0, 160) : '-') +
+                            ' html=' + o.html().replace(/\s+/g, ' ').slice(0, 300);
+                    } catch (er) { dbgBox.textContent = 'err ' + er; }
+                }, 700);
+            }
             Lampa.Listener.follow('activity', function (e) {
                 if (e.type !== 'start') return;
                 // UAFresh — та же наша страница: его данные и плеер, наш вид
