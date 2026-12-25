@@ -453,7 +453,9 @@
     function onlineComponents() {
         var plugins = [];
         try { plugins = (Lampa.Manifest && Lampa.Manifest.plugins) || []; } catch (e) { }
-        if (onlineCache.n === plugins.length) return onlineCache.list;
+        var hasUaf = false;
+        try { hasUaf = !!Lampa.Component.get('uafilms'); } catch (e) { }
+        if (onlineCache.n === plugins.length && onlineCache.uaf === hasUaf) return onlineCache.list;
         var list = [];
         var check = function (name) {
             if (!name || list.indexOf(name) >= 0 || name === 'uakino_online') return;
@@ -464,7 +466,12 @@
         };
         check('lampac');
         plugins.forEach(function (p) { if (p && p.type === 'video') check(p.component); });
-        onlineCache = { n: plugins.length, list: list };
+        // UAFilms (films.aartzz.pp.ua): свой компонент без changeBalanser, но с теми же online-prestige__*
+        // и Lampa.Filter (sort / filter season+voice), поэтому рисуем его нашим экраном Lampac
+        try {
+            if (list.indexOf('uafilms') < 0 && Lampa.Component.get('uafilms')) list.push('uafilms');
+        } catch (e) { }
+        onlineCache = { n: plugins.length, uaf: hasUaf, list: list };
         return list;
     }
     // MODSs и подобные форки рисуют серии классами online_modss__* / online-modss-watched вместо
