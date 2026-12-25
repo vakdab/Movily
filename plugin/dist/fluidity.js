@@ -4478,7 +4478,7 @@
                             ' bodycls=' + document.body.className.replace(/\s+/g, ' ').slice(0, 120) +
                             ' sort=' + (a && a.mobuiFilter ? JSON.stringify(a.mobuiFilter.get('sort')).slice(0, 80) : '-') +
                             ' filter=' + (a && a.mobuiFilter ? JSON.stringify(a.mobuiFilter.get('filter')).slice(0, 160) : '-') +
-                            ' html=' + o.html().replace(/\s+/g, ' ').slice(0, 300);
+                            ' ptxt=' + o.find('.online-prestige').first().text().replace(/\s+/g, ' ').slice(0, 120) + ' pcls=' + (o.find('.online-prestige').first().attr('class') || '') + ' empty=' + o.find('.uafilms-empty').text().slice(0, 80) + ' loader=' + o.find('.mobui-online--loading').length;
                     } catch (er) { dbgBox.textContent = 'err ' + er; }
                 }, 700);
             }
